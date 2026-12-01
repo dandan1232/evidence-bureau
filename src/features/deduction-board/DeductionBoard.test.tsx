@@ -42,11 +42,21 @@ describe('引导推理', () => {
     expect(useGameStore.getState().unlockedConclusionIds).toEqual([])
   })
 
-  it('仅用真实发现的六条关键线索即可确认三项判断并通过原有结案规则', async () => {
+  it.each([
+    { label: '仅六条关键线索', extraClues: [] },
+    {
+      label: '六条关键线索和可选记录',
+      extraClues: [
+        'camera-timer-experiment-result',
+        'timeline-resident-sighting',
+      ],
+    },
+  ])('$label 均可结案且评级统计六条观察', async ({ extraClues }) => {
     const user = userEvent.setup()
     bundle.caseDefinition.deductions
       .flatMap((rule) => rule.requiredNodes)
       .forEach(useGameStore.getState().discoverClue)
+    extraClues.forEach(useGameStore.getState().discoverClue)
     render(
       <MemoryRouter>
         <Routes>
@@ -76,6 +86,7 @@ describe('引导推理', () => {
     await user.click(screen.getByRole('button', { name: '确认结案' }))
     expect(screen.getByRole('heading', { name: '调查完成' })).toBeVisible()
     expect(useGameStore.getState().rating?.discoveredClues).toBe(6)
+    expect(useGameStore.getState().rating?.totalClues).toBe(12)
     expect(useGameStore.getState().failedSubmissions).toBe(0)
   })
 

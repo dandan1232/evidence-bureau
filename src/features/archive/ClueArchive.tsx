@@ -66,6 +66,8 @@ export function ClueArchive({
             const discoveryTool = investigationTools.find(
               ({ id }) => id === hotspot?.requiredTool,
             )
+            const isTimeline = clue.kind === 'timeline'
+            const isExperiment = clue.kind === 'experiment'
             return (
               <li key={clue.id}>
                 <div className={styles.clueNumber}>
@@ -75,17 +77,24 @@ export function ClueArchive({
                 <article>
                   <p>
                     {text(
-                      clue.kind === 'experiment'
-                        ? 'ui.experimentRecord'
-                        : 'ui.observationRecord',
+                      isTimeline
+                        ? 'ui.timelineRecord'
+                        : isExperiment
+                          ? 'ui.experimentRecord'
+                          : 'ui.observationRecord',
                     )}
                   </p>
                   <h2>{text(clue.titleKey)}</h2>
                   <span className={styles.source}>
-                    {text('ui.sourceEvidence')} ·{' '}
-                    {evidence
-                      ? text(evidence.titleKey)
-                      : text('ui.unknownSource')}
+                    {text(
+                      isTimeline ? 'ui.sourceMaterials' : 'ui.sourceEvidence',
+                    )}{' '}
+                    ·{' '}
+                    {isTimeline
+                      ? text('ui.materialsTitle')
+                      : evidence
+                        ? text(evidence.titleKey)
+                        : text('ui.unknownSource')}
                   </span>
                   <p className={styles.description}>
                     {text(clue.descriptionKey)}
@@ -93,9 +102,11 @@ export function ClueArchive({
                   <footer>
                     <span>
                       {text('ui.investigationMethod')} ·{' '}
-                      {clue.kind === 'experiment'
-                        ? text('ui.experimentMethod')
-                        : (discoveryTool?.name ?? text('ui.unknownSource'))}
+                      {isTimeline
+                        ? text('ui.timelineMethod')
+                        : isExperiment
+                          ? text('ui.experimentMethod')
+                          : (discoveryTool?.name ?? text('ui.unknownSource'))}
                     </span>
                     <span>{text('ui.recordVerified')}</span>
                   </footer>

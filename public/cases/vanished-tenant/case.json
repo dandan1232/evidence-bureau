@@ -368,6 +368,12 @@
       "descriptionKey": "clue.key-profile-mismatch.description"
     },
     {
+      "id": "timeline-resident-sighting",
+      "kind": "timeline",
+      "titleKey": "clue.timeline-resident-sighting.title",
+      "descriptionKey": "clue.timeline-resident-sighting.description"
+    },
+    {
       "id": "desk-was-moved",
       "kind": "conclusion",
       "titleKey": "conclusion.desk-was-moved.title",
@@ -436,6 +442,46 @@
       "camera-timer-spring-tension"
     ],
     "resultClueId": "camera-timer-experiment-result"
+  },
+  "timelinePuzzle": {
+    "items": [
+      {
+        "id": "shutter",
+        "sourceType": "statement",
+        "sourceId": "statement-neighboring-guest",
+        "titleKey": "timeline.shutter.title",
+        "excerptKey": "timeline.shutter.excerpt",
+        "position": 4
+      },
+      {
+        "id": "towel",
+        "sourceType": "statement",
+        "sourceId": "statement-night-manager",
+        "titleKey": "timeline.towel.title",
+        "excerptKey": "timeline.towel.excerpt",
+        "position": 2
+      },
+      {
+        "id": "arrival",
+        "sourceType": "document",
+        "sourceId": "document-corridor-timeline",
+        "titleKey": "timeline.arrival.title",
+        "excerptKey": "timeline.arrival.excerpt",
+        "position": 1
+      },
+      {
+        "id": "scraping",
+        "sourceType": "statement",
+        "sourceId": "statement-neighboring-guest",
+        "titleKey": "timeline.scraping.title",
+        "excerptKey": "timeline.scraping.excerpt",
+        "position": 3
+      }
+    ],
+    "promptKey": "timeline.prompt",
+    "answerItemId": "towel",
+    "feedbackKey": "timeline.feedback",
+    "resultClueId": "timeline-resident-sighting"
   },
   "deductions": [
     {

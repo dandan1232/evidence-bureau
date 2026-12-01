@@ -200,10 +200,11 @@ test('证词与案件文档可在材料区交叉查阅', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: '证词与案件材料' }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: '证词记录' })).toBeVisible()
-  await expect(page.getByText('夜班经理 · 周启明')).toBeVisible()
-  await expect(page.getByText('客房清洁员 · 林秀兰')).toBeVisible()
-  await expect(page.getByText('隔壁住客 · 赵铭')).toBeVisible()
+  const statements = page.getByRole('region', { name: '证词记录' })
+  await expect(statements).toBeVisible()
+  await expect(statements.getByText('夜班经理 · 周启明')).toBeVisible()
+  await expect(statements.getByText('客房清洁员 · 林秀兰')).toBeVisible()
+  await expect(statements.getByText('隔壁住客 · 赵铭')).toBeVisible()
   await expect(
     page.getByRole('heading', { name: '北墙检修设施旧平面图' }),
   ).toBeVisible()

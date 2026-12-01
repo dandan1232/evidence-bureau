@@ -125,6 +125,7 @@ export const ClueDefinitionSchema = z.object({
     'statement',
     'document',
     'experiment',
+    'timeline',
     'conclusion',
   ]),
   evidenceId: idSchema.optional(),
@@ -145,6 +146,39 @@ export const DocumentDefinitionSchema = z.object({
   contentKey: localizationKeySchema,
   imageUrl: z.string().startsWith('/cases/').optional(),
 })
+
+const TimelinePuzzleSchema = z
+  .object({
+    items: z
+      .array(
+        z.object({
+          id: idSchema,
+          sourceType: z.enum(['statement', 'document']),
+          sourceId: idSchema,
+          titleKey: localizationKeySchema,
+          excerptKey: localizationKeySchema,
+          position: z.literal([1, 2, 3, 4]),
+        }),
+      )
+      .length(4),
+    promptKey: localizationKeySchema,
+    answerItemId: idSchema,
+    feedbackKey: localizationKeySchema,
+    resultClueId: idSchema,
+  })
+  .superRefine((puzzle, context) => {
+    validateUniqueIds(puzzle.items, ['items'], context)
+    if (new Set(puzzle.items.map(({ position }) => position)).size !== 4) {
+      context.addIssue({
+        code: 'custom',
+        message: '四张时间线卡片必须各占一个位置',
+        path: ['items'],
+      })
+    }
+    if (!puzzle.items.some(({ id }) => id === puzzle.answerItemId)) {
+      addUnknownReference(context, ['answerItemId'])
+    }
+  })
 
 export const RelationKindSchema = z.enum([
   'supports',
@@ -229,6 +263,7 @@ export const CaseDefinitionSchema = z
         resultClueId: idSchema,
       })
       .optional(),
+    timelinePuzzle: TimelinePuzzleSchema.optional(),
     deductions: z.array(DeductionRuleSchema),
     finalDeduction: FinalDeductionSchema,
     hints: z.array(HintDefinitionSchema),
@@ -299,6 +334,34 @@ export const CaseDefinitionSchema = z
           code: 'custom',
           message: '实验结果必须引用同一物证的实验线索',
           path: ['cameraTimerExperiment', 'resultClueId'],
+        })
+      }
+    }
+
+    const timeline = caseDefinition.timelinePuzzle
+    if (timeline) {
+      timeline.items.forEach(({ sourceType, sourceId }, index) => {
+        const sources =
+          sourceType === 'statement'
+            ? caseDefinition.statements
+            : caseDefinition.documents
+        if (!sources.some(({ id }) => id === sourceId)) {
+          addUnknownReference(context, [
+            'timelinePuzzle',
+            'items',
+            index,
+            'sourceId',
+          ])
+        }
+      })
+      const result = caseDefinition.clues.find(
+        ({ id }) => id === timeline.resultClueId,
+      )
+      if (result?.kind !== 'timeline') {
+        context.addIssue({
+          code: 'custom',
+          message: '时间线结果必须引用时间线线索',
+          path: ['timelinePuzzle', 'resultClueId'],
         })
       }
     }
@@ -394,4 +457,5 @@ function addUnknownReference(context: z.RefinementCtx, path: PropertyKey[]) {
 export type CaseDefinition = z.infer<typeof CaseDefinitionSchema>
 export type EvidenceDefinition = z.infer<typeof EvidenceDefinitionSchema>
 export type HotspotDefinition = z.infer<typeof HotspotDefinitionSchema>
+export type TimelinePuzzle = z.infer<typeof TimelinePuzzleSchema>
 export type ToolId = z.infer<typeof ToolIdSchema>

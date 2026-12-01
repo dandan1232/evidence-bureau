@@ -1,7 +1,9 @@
-import { BookOpenText, FileText, Quote } from 'lucide-react'
+import { ArrowDown, BookOpenText, FileText, Quote } from 'lucide-react'
+import { useRef } from 'react'
 
 import { translate } from '../../cases/localization'
 import type { CaseBundle } from '../../cases/loader'
+import { TimelineBoard } from '../timeline/TimelineBoard'
 import styles from './CaseMaterials.module.css'
 
 type CaseMaterialsProps = {
@@ -10,7 +12,14 @@ type CaseMaterialsProps = {
 
 export function CaseMaterials({ bundle }: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
+  const { timelinePuzzle } = caseDefinition
+  const timelineRef = useRef<HTMLElement>(null)
   const text = (key: string) => translate(messages, key)
+
+  function visitTimeline() {
+    timelineRef.current?.focus({ preventScroll: true })
+    timelineRef.current?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <section
@@ -25,12 +34,21 @@ export function CaseMaterials({ bundle }: CaseMaterialsProps) {
           <h1 id="materials-title">{text('ui.materialsTitle')}</h1>
           <span>{text('ui.materialsDescription')}</span>
         </div>
-        <strong>
-          {String(
-            caseDefinition.statements.length + caseDefinition.documents.length,
-          ).padStart(2, '0')}{' '}
-          份记录
-        </strong>
+        <div className={styles.headerActions}>
+          <strong>
+            {String(
+              caseDefinition.statements.length +
+                caseDefinition.documents.length,
+            ).padStart(2, '0')}{' '}
+            份记录
+          </strong>
+          {timelinePuzzle ? (
+            <button type="button" onClick={visitTimeline}>
+              打开时间线推理板
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <div className={styles.ledger}>
@@ -80,6 +98,14 @@ export function CaseMaterials({ bundle }: CaseMaterialsProps) {
           </ol>
         </section>
       </div>
+      {timelinePuzzle ? (
+        <TimelineBoard
+          key={caseDefinition.id}
+          bundle={bundle}
+          puzzle={timelinePuzzle}
+          ref={timelineRef}
+        />
+      ) : null}
     </section>
   )
 }
