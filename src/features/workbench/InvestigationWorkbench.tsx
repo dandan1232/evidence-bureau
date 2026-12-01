@@ -83,6 +83,7 @@ export function InvestigationWorkbench({
   const [recordedClueId, setRecordedClueId] = useState<string>()
   const [activeSection, setActiveSection] =
     useState<WorkbenchSection>('evidence')
+  const [archiveFocusClueId, setArchiveFocusClueId] = useState<string>()
   const [cameraObservation, setCameraObservation] = useState<CameraObservation>(
     {
       cameraDistance: 0,
@@ -92,10 +93,23 @@ export function InvestigationWorkbench({
   const [isObserving, setIsObserving] = useState(false)
   const [dwellMs, setDwellMs] = useState(0)
   const observationStartedAt = useRef<number | null>(null)
+  const topbarRef = useRef<HTMLElement>(null)
   const text = useCallback(
     (key: string) => translate(messages, key),
     [messages],
   )
+  const focusWorkbenchTarget = useCallback((target: HTMLElement) => {
+    const topbar = topbarRef.current
+    const previousMargin = target.style.scrollMarginBlockStart
+
+    if (topbar && getComputedStyle(topbar).position === 'sticky') {
+      target.style.scrollMarginBlockStart = `${topbar.offsetHeight + 8}px`
+    }
+
+    target.scrollIntoView({ block: 'start', behavior: 'instant' })
+    target.style.scrollMarginBlockStart = previousMargin
+    target.focus({ preventScroll: true })
+  }, [])
 
   const currentEvidence = useMemo(
     () =>
@@ -386,7 +400,7 @@ export function InvestigationWorkbench({
       className={styles.workbench}
       data-save-warning={showSaveWarning || undefined}
     >
-      <header className={styles.topbar}>
+      <header className={styles.topbar} ref={topbarRef}>
         <Link
           className={styles.backLink}
           to={`/cases/${caseDefinition.id}`}
@@ -419,7 +433,10 @@ export function InvestigationWorkbench({
             }
             type="button"
             aria-pressed={activeSection === 'archive'}
-            onClick={() => setActiveSection('archive')}
+            onClick={() => {
+              setArchiveFocusClueId(undefined)
+              setActiveSection('archive')
+            }}
           >
             <Archive aria-hidden="true" size={17} />
             <span>{text('ui.navArchive')}</span>
@@ -758,6 +775,10 @@ export function InvestigationWorkbench({
         <ClueArchive
           bundle={bundle}
           discoveredClueIds={discoveredClueIds}
+          focusClueId={
+            activeSection === 'archive' ? archiveFocusClueId : undefined
+          }
+          focusRecord={focusWorkbenchTarget}
           onBackToEvidence={() => setActiveSection('evidence')}
         />
       </div>
@@ -773,7 +794,7 @@ export function InvestigationWorkbench({
         className={styles.archiveWorkspace}
         hidden={activeSection !== 'materials'}
       >
-        <CaseMaterials bundle={bundle} />
+        <CaseMaterials bundle={bundle} focusTimeline={focusWorkbenchTarget} />
       </div>
 
       {activeSection === 'experiment' && cameraExperiment ? (
@@ -844,7 +865,13 @@ export function InvestigationWorkbench({
         {activeSection === 'experiment' &&
         cameraExperiment &&
         discoveredSet.has(cameraExperiment.resultClueId) ? (
-          <button type="button" onClick={() => setActiveSection('archive')}>
+          <button
+            type="button"
+            onClick={() => {
+              setArchiveFocusClueId(cameraExperiment.resultClueId)
+              setActiveSection('archive')
+            }}
+          >
             <Archive aria-hidden="true" size={16} />
             {text('ui.viewExperimentInArchive')}
           </button>

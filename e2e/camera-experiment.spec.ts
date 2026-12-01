@@ -37,9 +37,13 @@ test('相机实验可解锁、对照、归档并在刷新后恢复', async ({ pa
   await record.click()
   await expect(experiment.getByText(/观察已写入证据档案/)).toBeVisible()
 
-  await page.getByRole('button', { name: '查看实验记录' }).click()
+  const viewRecord = page.getByRole('button', { name: '查看实验记录' })
+  await viewRecord.focus()
+  await expect(viewRecord).toBeFocused()
+  await page.keyboard.press('Enter')
   const result = page.getByRole('heading', { name: '相机快门延时实验记录' })
-  await expect(result).toBeVisible()
+  await expect(result).toBeFocused()
+  await expect(result).toBeInViewport({ ratio: 1 })
   await expect(page.getByText('调查方式 · 快门对照实验')).toBeVisible()
   await expect
     .poll(() =>
@@ -55,4 +59,5 @@ test('相机实验可解锁、对照、归档并在刷新后恢复', async ({ pa
   await expect(page.getByRole('checkbox', { name: '轻松调查' })).toBeChecked()
   await page.getByRole('button', { name: '档案', exact: true }).click()
   await expect(result).toBeVisible()
+  await expect(result).not.toBeFocused()
 })

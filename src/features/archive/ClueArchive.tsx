@@ -1,4 +1,5 @@
 import { Archive, ArrowLeft, FileCheck2 } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { translate } from '../../cases/localization'
 import type { CaseBundle } from '../../cases/loader'
@@ -8,15 +9,20 @@ import styles from './ClueArchive.module.css'
 type ClueArchiveProps = {
   bundle: CaseBundle
   discoveredClueIds: string[]
+  focusClueId?: string
+  focusRecord: (target: HTMLElement) => void
   onBackToEvidence: () => void
 }
 
 export function ClueArchive({
   bundle,
   discoveredClueIds,
+  focusClueId,
+  focusRecord,
   onBackToEvidence,
 }: ClueArchiveProps) {
   const { caseDefinition, messages } = bundle
+  const focusedHeading = useRef<HTMLHeadingElement>(null)
   const text = (key: string) => translate(messages, key)
   const archivableClues = caseDefinition.clues.filter(
     ({ kind }) => kind !== 'conclusion',
@@ -24,6 +30,13 @@ export function ClueArchive({
   const discoveredClues = archivableClues.filter(({ id }) =>
     discoveredClueIds.includes(id),
   )
+  const targetClueId = discoveredClues.find(({ id }) => id === focusClueId)?.id
+
+  useLayoutEffect(() => {
+    if (targetClueId && focusedHeading.current) {
+      focusRecord(focusedHeading.current)
+    }
+  }, [focusRecord, targetClueId])
 
   return (
     <section
@@ -68,6 +81,7 @@ export function ClueArchive({
             )
             const isTimeline = clue.kind === 'timeline'
             const isExperiment = clue.kind === 'experiment'
+            const isFocusTarget = clue.id === targetClueId
             return (
               <li key={clue.id}>
                 <div className={styles.clueNumber}>
@@ -84,7 +98,12 @@ export function ClueArchive({
                           : 'ui.observationRecord',
                     )}
                   </p>
-                  <h2>{text(clue.titleKey)}</h2>
+                  <h2
+                    ref={isFocusTarget ? focusedHeading : undefined}
+                    tabIndex={isFocusTarget ? -1 : undefined}
+                  >
+                    {text(clue.titleKey)}
+                  </h2>
                   <span className={styles.source}>
                     {text(
                       isTimeline ? 'ui.sourceMaterials' : 'ui.sourceEvidence',

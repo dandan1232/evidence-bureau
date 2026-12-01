@@ -18,6 +18,49 @@ async function orderTimeline(board: Locator) {
   await board.getByRole('button', { name: '将隔壁听见拖动声提前一位' }).click()
 }
 
+test('窄屏用键盘打开时间线时，标题和说明露出在存档提醒下方', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Storage is unavailable', 'SecurityError')
+      },
+    })
+  })
+  await page.goto('/#/cases/vanished-tenant/investigation')
+  await page.getByRole('button', { name: '材料', exact: true }).click()
+
+  const jump = page.getByRole('button', { name: '打开时间线推理板' })
+  await jump.focus()
+  await expect(jump).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  const board = page.getByRole('region', { name: '时间线推理板' })
+  await expect(board).toBeFocused()
+  const warning = page.getByRole('alert').filter({ hasText: '进度未保存' })
+  await expect(warning).toBeInViewport({ ratio: 1 })
+  const warningBounds = await warning.boundingBox()
+  if (!warningBounds) throw new Error('存档提醒没有可测量的位置')
+
+  const heading = board.getByRole('heading', { name: '时间线推理板' })
+  const instruction = board.getByText(
+    '从早到晚排列四张记录，再回答下面的问题。',
+  )
+  for (const target of [heading, instruction]) {
+    await expect(target).toBeInViewport({ ratio: 1 })
+    const bounds = await target.boundingBox()
+    if (!bounds) throw new Error('时间线标题或说明没有可测量的位置')
+    expect(bounds.y).toBeGreaterThanOrEqual(
+      warningBounds.y + warningBounds.height,
+    )
+  }
+})
+
 test('材料时间线区分排序和选证错误，正确后立即归档并恢复', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/#/cases/vanished-tenant/investigation')

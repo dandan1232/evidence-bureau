@@ -8,17 +8,17 @@ import styles from './CaseMaterials.module.css'
 
 type CaseMaterialsProps = {
   bundle: CaseBundle
+  focusTimeline: (target: HTMLElement) => void
 }
 
-export function CaseMaterials({ bundle }: CaseMaterialsProps) {
+export function CaseMaterials({ bundle, focusTimeline }: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
   const { timelinePuzzle } = caseDefinition
   const timelineRef = useRef<HTMLElement>(null)
   const text = (key: string) => translate(messages, key)
 
   function visitTimeline() {
-    timelineRef.current?.focus({ preventScroll: true })
-    timelineRef.current?.scrollIntoView({ block: 'start' })
+    if (timelineRef.current) focusTimeline(timelineRef.current)
   }
 
   return (
