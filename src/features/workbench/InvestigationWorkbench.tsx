@@ -11,6 +11,7 @@ import {
   RotateCcw,
   RotateCw,
   ScanLine,
+  Timer,
 } from 'lucide-react'
 import {
   useCallback,
@@ -35,6 +36,7 @@ import {
 } from '../authoring/AuthoringPanel'
 import { canEnableAuthoringMode } from '../authoring/authoring-gate'
 import { DeductionBoard } from '../deduction-board/DeductionBoard'
+import { CameraTimerExperiment } from '../experiments/CameraTimerExperiment'
 import { HintPanel } from '../hints/HintPanel'
 import { CaseMaterials } from '../materials/CaseMaterials'
 import {
@@ -51,7 +53,7 @@ type InvestigationWorkbenchProps = {
 
 const initialCommand: ViewCommand = { sequence: 0, type: 'reset' }
 type WorkbenchSection =
-  'evidence' | 'archive' | 'materials' | 'deduction' | 'hints'
+  'evidence' | 'archive' | 'materials' | 'deduction' | 'experiment' | 'hints'
 
 export function InvestigationWorkbench({
   bundle,
@@ -108,6 +110,13 @@ export function InvestigationWorkbench({
     () => new Set(discoveredClueIds),
     [discoveredClueIds],
   )
+  const cameraExperiment = caseDefinition.cameraTimerExperiment
+  const experimentUnlocked =
+    cameraExperiment?.requiredClueIds.every((id) => discoveredSet.has(id)) ??
+    false
+  const focusExperiment = useCallback((element: HTMLDivElement | null) => {
+    element?.focus()
+  }, [])
   const guidedHotspot = guided
     ? currentEvidence?.hotspots.find(
         ({ id, clueId }) =>
@@ -689,6 +698,17 @@ export function InvestigationWorkbench({
             )}
           </section>
 
+          {cameraExperiment?.evidenceId === currentEvidence.id ? (
+            <button
+              className={styles.experimentEntry}
+              type="button"
+              onClick={() => setActiveSection('experiment')}
+            >
+              <Timer size={18} aria-hidden="true" />
+              {text('ui.openCameraExperiment')}
+            </button>
+          ) : null}
+
           <section
             className={styles.toolInfo}
             aria-live="polite"
@@ -746,6 +766,23 @@ export function InvestigationWorkbench({
         <CaseMaterials bundle={bundle} />
       </div>
 
+      {activeSection === 'experiment' && cameraExperiment ? (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <CameraTimerExperiment
+            unlocked={experimentUnlocked}
+            recorded={discoveredSet.has(cameraExperiment.resultClueId)}
+            onRecord={() => {
+              if (experimentUnlocked)
+                discoverClue(cameraExperiment.resultClueId)
+            }}
+          />
+        </div>
+      ) : null}
+
       <div
         className={styles.archiveWorkspace}
         hidden={activeSection !== 'hints'}
@@ -792,6 +829,14 @@ export function InvestigationWorkbench({
                   : 'ui.archiveLocalOnly',
           )}
         </span>
+        {activeSection === 'experiment' &&
+        cameraExperiment &&
+        discoveredSet.has(cameraExperiment.resultClueId) ? (
+          <button type="button" onClick={() => setActiveSection('archive')}>
+            <Archive aria-hidden="true" size={16} />
+            {text('ui.viewExperimentInArchive')}
+          </button>
+        ) : null}
         <button type="button" onClick={() => setActiveSection('evidence')}>
           <ScanLine aria-hidden="true" size={16} />
           {text('ui.continueExamining')}

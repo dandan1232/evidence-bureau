@@ -1,9 +1,27 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PerspectiveCamera, Vector3 } from 'three'
 
+const investigationUrl = '/#/cases/vanished-tenant/investigation'
+
+async function setManualInvestigation(page: Page) {
+  await page.getByRole('checkbox', { name: '轻松调查', exact: true }).uncheck()
+}
+
+async function openManualInvestigation(page: Page) {
+  await page.goto(investigationUrl)
+  await setManualInvestigation(page)
+}
+
+function recordedClue(page: Page, title: string) {
+  return page
+    .getByRole('status')
+    .filter({ hasText: '线索已记录' })
+    .getByText(title, { exact: true })
+}
+
 async function discoverDeskLegScrape(page: Page) {
   await inspectDeskSurface(page, '侧光', [-0.585, 0.085, 0.29])
-  await expect(page.getByRole('status').getByText('桌腿新鲜磨痕')).toBeVisible({
+  await expect(recordedClue(page, '桌腿新鲜磨痕')).toBeVisible({
     timeout: 4000,
   })
 }
@@ -66,6 +84,7 @@ async function measureDesk(page: Page) {
 }
 
 test('物证台支持五种工具、视角控制和帮助说明', async ({ page }) => {
+  test.setTimeout(60_000)
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
@@ -94,7 +113,7 @@ test('物证台支持五种工具、视角控制和帮助说明', async ({ page 
 })
 
 test('旧相机可通过四种工具发现完整核心线索', async ({ page }) => {
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
   await page.getByRole('button', { name: /损坏的旧相机/ }).click()
 
@@ -115,9 +134,9 @@ test('旧相机可通过四种工具发现完整核心线索', async ({ page }) 
     })
     await expect(signal).toBeEnabled()
     await signal.hover()
-    await expect(
-      page.getByRole('status').getByText(observation.clue),
-    ).toBeVisible({ timeout: 4000 })
+    await expect(recordedClue(page, observation.clue)).toBeVisible({
+      timeout: 4000,
+    })
   }
 
   await expect(page.getByText('4 / 4')).toBeVisible()
@@ -129,7 +148,7 @@ test('旧相机可通过四种工具发现完整核心线索', async ({ page }) 
 })
 
 test('黄铜钥匙可通过四种工具确认通行用途', async ({ page }) => {
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
   await page.getByRole('button', { name: /黄铜钥匙/ }).click()
 
@@ -150,9 +169,9 @@ test('黄铜钥匙可通过四种工具确认通行用途', async ({ page }) => 
     })
     await expect(signal).toBeEnabled()
     await signal.hover()
-    await expect(
-      page.getByRole('status').getByText(observation.clue),
-    ).toBeVisible({ timeout: 4000 })
+    await expect(recordedClue(page, observation.clue)).toBeVisible({
+      timeout: 4000,
+    })
   }
 
   await expect(page.getByText('4 / 4')).toBeVisible()
@@ -218,22 +237,16 @@ test('三件物证可依次切换并复位视角', async ({ page }) => {
 
 test('桌子可通过四种工具确认移动与遮挡痕迹', async ({ page }) => {
   test.setTimeout(60_000)
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
 
   await inspectDeskSurface(page, '白光', [0.44, 0.745, -0.365], true)
-  await expect(
-    page.getByRole('status').getByText('桌沿碰撞缺口方向异常'),
-  ).toBeVisible()
+  await expect(recordedClue(page, '桌沿碰撞缺口方向异常')).toBeVisible()
   await discoverDeskLegScrape(page)
   await inspectDeskSurface(page, '线框', [0, 0.555, -0.13])
-  await expect(
-    page.getByRole('status').getByText('桌板下方存在遮挡支架'),
-  ).toBeVisible()
+  await expect(recordedClue(page, '桌板下方存在遮挡支架')).toBeVisible()
   await measureDesk(page)
-  await expect(
-    page.getByRole('status').getByText('桌面尺寸恰好覆盖检修口'),
-  ).toBeVisible()
+  await expect(recordedClue(page, '桌面尺寸恰好覆盖检修口')).toBeVisible()
 
   await expect(page.getByText('4 / 4')).toBeVisible()
 })
@@ -242,7 +255,7 @@ test('桌子必须观察实际区域，表面两点测距不会冒充完整覆�
   page,
 }) => {
   test.setTimeout(45_000)
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await inspectDeskSurface(page, '侧光', [0, 0.76, 0])
   await expect(
     page.getByRole('button', { name: '将指针停留在可疑表面' }),
@@ -263,9 +276,7 @@ test('桌子必须观察实际区域，表面两点测距不会冒充完整覆�
   await expect(page.getByText('0 / 4', { exact: true })).toBeVisible()
 
   await measureDesk(page)
-  await expect(
-    page.getByRole('status').getByText('桌面尺寸恰好覆盖检修口'),
-  ).toBeVisible()
+  await expect(recordedClue(page, '桌面尺寸恰好覆盖检修口')).toBeVisible()
 })
 
 test('桌子模型加载失败后可以从静态预览重试', async ({ page }) => {
@@ -274,7 +285,7 @@ test('桌子模型加载失败后可以从静态预览重试', async ({ page }) 
     if (shouldFail) await route.fulfill({ status: 404, body: 'missing model' })
     else await route.continue()
   })
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByText('物证模型暂时无法打开')).toBeVisible()
   await expect(
     page.getByRole('img', { name: '桌子物证静态预览' }),
@@ -289,7 +300,7 @@ test('桌子模型加载失败后可以从静态预览重试', async ({ page }) 
 })
 
 test('已发现线索可在档案中查阅来源与说明', async ({ page }) => {
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
   await discoverDeskLegScrape(page)
 
@@ -303,7 +314,8 @@ test('已发现线索可在档案中查阅来源与说明', async ({ page }) => 
 })
 
 test('三组物证可分别形成规则驱动的中间结论', async ({ page }) => {
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  test.setTimeout(60_000)
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
 
   const discover = async (tool: string, clue: string) => {
@@ -316,16 +328,14 @@ test('三组物证可分别形成规则驱动的中间结论', async ({ page }) 
     })
     await expect(signal).toBeEnabled()
     await signal.hover()
-    await expect(page.getByRole('status').getByText(clue)).toBeVisible({
+    await expect(recordedClue(page, clue)).toBeVisible({
       timeout: 4000,
     })
   }
 
   await discoverDeskLegScrape(page)
   await measureDesk(page)
-  await expect(
-    page.getByRole('status').getByText('桌面尺寸恰好覆盖检修口'),
-  ).toBeVisible()
+  await expect(recordedClue(page, '桌面尺寸恰好覆盖检修口')).toBeVisible()
 
   await page.getByRole('button', { name: /损坏的旧相机/ }).click()
   await discover('紫外', '被擦除的延时标记')
@@ -335,7 +345,7 @@ test('三组物证可分别形成规则驱动的中间结论', async ({ page }) 
   await discover('白光', '被磨浅的设施编号')
   await discover('测量', '齿形尺寸与房门锁不符')
 
-  await page.getByRole('button', { name: '推理' }).click()
+  await page.getByRole('button', { name: '推理', exact: true }).click()
   const board = page.getByRole('region', { name: '证据链推理板' })
   await expect(board).toBeVisible()
   await board.getByRole('button', { name: '全部加入' }).click()
@@ -398,14 +408,15 @@ test('三组物证可分别形成规则驱动的中间结论', async ({ page }) 
     .toBe(3)
 
   await page.reload()
-  await page.getByRole('button', { name: '推理' }).click()
+  await setManualInvestigation(page)
+  await page.getByRole('button', { name: '推理', exact: true }).click()
   await expect(
     page.getByRole('region', { name: '证据链推理板' }).getByText('3 条关系'),
   ).toBeVisible()
 })
 
 test('刷新页面后恢复已发现线索和当前工具', async ({ page }) => {
-  await page.goto('/#/cases/vanished-tenant/investigation')
+  await openManualInvestigation(page)
   await expect(page.getByTestId('evidence-viewport')).toBeVisible()
   await discoverDeskLegScrape(page)
   await expect(page.getByText('进度已保存')).toBeVisible()
@@ -525,7 +536,8 @@ test('最终证据链生成评级与可恢复的结案报告', async ({ page }) 
     )
   })
   await page.reload()
-  await page.getByRole('button', { name: '推理' }).click()
+  await setManualInvestigation(page)
+  await page.getByRole('button', { name: '推理', exact: true }).click()
 
   const board = page.getByRole('region', { name: '证据链推理板' })
   const finalRelations = [

@@ -120,7 +120,13 @@ export const EvidenceDefinitionSchema = z.object({
 
 export const ClueDefinitionSchema = z.object({
   id: idSchema,
-  kind: z.enum(['observation', 'statement', 'document', 'conclusion']),
+  kind: z.enum([
+    'observation',
+    'statement',
+    'document',
+    'experiment',
+    'conclusion',
+  ]),
   evidenceId: idSchema.optional(),
   titleKey: localizationKeySchema,
   descriptionKey: localizationKeySchema,
@@ -216,6 +222,13 @@ export const CaseDefinitionSchema = z
     clues: z.array(ClueDefinitionSchema),
     statements: z.array(StatementDefinitionSchema),
     documents: z.array(DocumentDefinitionSchema),
+    cameraTimerExperiment: z
+      .object({
+        evidenceId: idSchema,
+        requiredClueIds: z.tuple([idSchema, idSchema]),
+        resultClueId: idSchema,
+      })
+      .optional(),
     deductions: z.array(DeductionRuleSchema),
     finalDeduction: FinalDeductionSchema,
     hints: z.array(HintDefinitionSchema),
@@ -253,6 +266,42 @@ export const CaseDefinitionSchema = z
         addUnknownReference(context, ['clues', clueIndex, 'evidenceId'])
       }
     })
+
+    const experiment = caseDefinition.cameraTimerExperiment
+    if (experiment) {
+      const evidence = caseDefinition.evidence.find(
+        ({ id }) => id === experiment.evidenceId,
+      )
+      if (!evidence) {
+        addUnknownReference(context, ['cameraTimerExperiment', 'evidenceId'])
+      }
+      if (
+        new Set(experiment.requiredClueIds).size !== 2 ||
+        experiment.requiredClueIds.some(
+          (clueId) =>
+            !evidence?.hotspots.some((hotspot) => hotspot.clueId === clueId),
+        )
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: '实验需要两条不同的物证热点线索',
+          path: ['cameraTimerExperiment', 'requiredClueIds'],
+        })
+      }
+      const result = caseDefinition.clues.find(
+        ({ id }) => id === experiment.resultClueId,
+      )
+      if (
+        result?.kind !== 'experiment' ||
+        result.evidenceId !== experiment.evidenceId
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: '实验结果必须引用同一物证的实验线索',
+          path: ['cameraTimerExperiment', 'resultClueId'],
+        })
+      }
+    }
 
     const hotspotIds = new Set<string>()
     caseDefinition.evidence.forEach((evidence, evidenceIndex) => {

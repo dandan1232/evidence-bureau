@@ -73,7 +73,13 @@ export function ClueArchive({
                   <FileCheck2 aria-hidden="true" size={17} />
                 </div>
                 <article>
-                  <p>{text('ui.observationRecord')}</p>
+                  <p>
+                    {text(
+                      clue.kind === 'experiment'
+                        ? 'ui.experimentRecord'
+                        : 'ui.observationRecord',
+                    )}
+                  </p>
                   <h2>{text(clue.titleKey)}</h2>
                   <span className={styles.source}>
                     {text('ui.sourceEvidence')} ·{' '}
@@ -87,7 +93,9 @@ export function ClueArchive({
                   <footer>
                     <span>
                       {text('ui.investigationMethod')} ·{' '}
-                      {discoveryTool?.name ?? text('ui.unknownSource')}
+                      {clue.kind === 'experiment'
+                        ? text('ui.experimentMethod')
+                        : (discoveryTool?.name ?? text('ui.unknownSource'))}
                     </span>
                     <span>{text('ui.recordVerified')}</span>
                   </footer>

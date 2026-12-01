@@ -176,14 +176,16 @@ export function DeductionBoard({
       return
     }
 
-    const observationCount = caseDefinition.clues.filter(
+    const observations = caseDefinition.clues.filter(
       ({ kind }) => kind === 'observation',
-    ).length
+    )
     const elapsedMinutes =
       (Date.now() - new Date(startedAt).getTime()) / (60 * 1000)
     const rating = calculateRating(caseDefinition.rating, {
-      discoveredClueCount: discoveredClueIds.length,
-      totalClueCount: observationCount,
+      discoveredClueCount: observations.filter(({ id }) =>
+        discoveredClueIds.includes(id),
+      ).length,
+      totalClueCount: observations.length,
       viewedHintLevelCount: countViewedHintLevels(viewedHintLevels),
       failedSubmissions,
       elapsedMinutes,

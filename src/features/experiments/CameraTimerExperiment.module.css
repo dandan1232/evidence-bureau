@@ -1,0 +1,187 @@
+.experiment {
+  min-height: 100%;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1rem, 5vw, 5rem);
+}
+
+.heading,
+.ledger {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+}
+
+.heading {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.heading h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-heading);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.heading p,
+.results p {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.ledger {
+  display: grid;
+  align-items: start;
+  padding-top: 2rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.controls {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.dial {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dial legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.settings label,
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.25rem;
+  color: var(--color-text-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+  gap: 0.5rem;
+}
+
+.settings input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--color-primary-strong);
+}
+
+.settings label:has(input:checked) {
+  border-color: var(--color-primary-strong);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.settings label:has(input:enabled):hover,
+.secondaryButton:enabled:hover {
+  background: var(--color-surface-raised);
+}
+
+.primaryButton {
+  border-color: var(--color-primary-strong);
+  color: var(--color-surface);
+  background: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.primaryButton:enabled:hover {
+  background: var(--color-accent);
+}
+
+.settings label:has(input:disabled),
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  cursor: default;
+}
+
+.readout {
+  display: grid;
+  width: 100%;
+  min-height: 7rem;
+  padding: 0.875rem 1rem;
+  border-block: 1px solid var(--color-border);
+  background: var(--color-surface);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1rem;
+}
+
+.readout p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.readout strong {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.readout time {
+  color: var(--color-primary-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.results h2 {
+  margin: 0;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  color: var(--color-text-strong);
+  font-size: var(--text-subheading);
+  font-weight: 600;
+}
+
+.trials {
+  margin: 0;
+}
+
+.trials > div {
+  display: grid;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.trials dt {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.trials dd {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.results button {
+  margin-top: 1rem;
+}
+
+@media (max-width: 49.99rem) {
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

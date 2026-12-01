@@ -333,6 +333,13 @@
       "descriptionKey": "clue.camera-timer-spring.description"
     },
     {
+      "id": "camera-timer-experiment-result",
+      "kind": "experiment",
+      "evidenceId": "damaged-camera",
+      "titleKey": "clue.camera-timer-experiment.title",
+      "descriptionKey": "clue.camera-timer-experiment.description"
+    },
+    {
       "id": "key-hidden-facility-number",
       "kind": "observation",
       "evidenceId": "brass-key",
@@ -422,6 +429,14 @@
       "contentKey": "document.film-register.content"
     }
   ],
+  "cameraTimerExperiment": {
+    "evidenceId": "damaged-camera",
+    "requiredClueIds": [
+      "camera-erased-delay-mark",
+      "camera-timer-spring-tension"
+    ],
+    "resultClueId": "camera-timer-experiment-result"
+  },
   "deductions": [
     {
       "id": "desk-moved-rule",
