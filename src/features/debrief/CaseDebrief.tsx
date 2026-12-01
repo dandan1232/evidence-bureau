@@ -13,10 +13,19 @@ type CaseDebriefProps = {
 
 export function CaseDebrief({ bundle }: CaseDebriefProps) {
   const { caseDefinition, messages } = bundle
-  useGamePersistence(caseDefinition.id, caseDefinition.contentVersion)
+  const persistenceStatus = useGamePersistence(
+    caseDefinition.id,
+    caseDefinition.contentVersion,
+  )
   const rating = useGameStore((state) => state.rating)
   const completedAt = useGameStore((state) => state.completedAt)
   const text = (key: string) => translate(messages, key)
+  const saveWarning =
+    persistenceStatus === 'error' || persistenceStatus === 'conflict' ? (
+      <p className="save-warning" role="alert">
+        {text(`ui.save-status.${persistenceStatus}`)}
+      </p>
+    ) : null
 
   if (!rating || !completedAt) {
     return (
@@ -24,6 +33,7 @@ export function CaseDebrief({ bundle }: CaseDebriefProps) {
         <p>{text('ui.status.open')}</p>
         <h1>尚未形成可归档的结案报告</h1>
         <span>请先在推理板完成最终证据链并提交结案。</span>
+        {saveWarning}
         <Link to={`/cases/${caseDefinition.id}/investigation`}>
           {text('ui.returnToInvestigation')}
         </Link>
@@ -50,6 +60,7 @@ export function CaseDebrief({ bundle }: CaseDebriefProps) {
       </header>
 
       <article className={styles.report}>
+        {saveWarning}
         <section className={styles.verdict}>
           <div>
             <p>{text('ui.debriefTitle')}</p>

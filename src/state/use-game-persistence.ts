@@ -1,63 +1,108 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { createStore, useStore } from 'zustand'
 
 import { useGameStore } from './game-store'
 import {
+  getCaseStorage,
   loadCaseProgress,
   saveCaseProgress,
-  type LoadProgressResult,
-  type SavedProgress,
 } from './save-store'
 
 export type PersistenceStatus =
-  'fresh' | 'restored' | 'recovered' | 'saving' | 'saved' | 'error'
+  'fresh' | 'restored' | 'recovered' | 'saved' | 'error' | 'conflict'
+
+type PersistenceSession = {
+  caseId: string
+  caseContentVersion: string
+  status: PersistenceStatus
+  revision?: string | null
+}
+
+const persistenceSession = createStore<PersistenceSession | null>(() => null)
 
 export function useGamePersistence(caseId: string, caseContentVersion: string) {
-  const [initialLoad] = useState<LoadProgressResult>(() =>
-    loadCaseProgress(localStorage, caseId, caseContentVersion),
+  const status = useStore(persistenceSession, (session) =>
+    session?.caseId === caseId &&
+    session.caseContentVersion === caseContentVersion
+      ? session.status
+      : 'fresh',
   )
-  const [status, setStatus] = useState<PersistenceStatus>(initialLoad.status)
 
   useEffect(() => {
-    if (initialLoad.status === 'restored') {
-      useGameStore.getState().hydrateProgress(initialLoad.progress)
-    }
-
-    let timeoutId: number | undefined
-    const persist = () => {
-      const state = useGameStore.getState()
-      const progress: SavedProgress = {
-        startedAt: state.startedAt,
-        currentEvidenceId: state.currentEvidenceId,
-        selectedTool: state.selectedTool,
-        discoveredClueIds: state.discoveredClueIds,
-        deductionNodeIds: state.deductionNodeIds,
-        deductionRelations: state.deductionRelations,
-        unlockedConclusionIds: state.unlockedConclusionIds,
-        viewedHintLevels: state.viewedHintLevels,
-        failedSubmissions: state.failedSubmissions,
-        completedAt: state.completedAt,
-        rating: state.rating,
-      }
-      const result = saveCaseProgress(
-        localStorage,
+    const session = persistenceSession.getState()
+    if (
+      session?.caseId !== caseId ||
+      session.caseContentVersion !== caseContentVersion
+    ) {
+      const initial = loadCaseProgress(
+        getCaseStorage(),
         caseId,
         caseContentVersion,
-        progress,
       )
-      setStatus(result.ok ? 'saved' : 'error')
+      const state = useGameStore.getState()
+      if (initial.status === 'restored') {
+        state.hydrateProgress(initial.progress)
+      } else if (session) {
+        state.resetInvestigation()
+      }
+      persistenceSession.setState(
+        {
+          caseId,
+          caseContentVersion,
+          status: initial.status,
+          revision: 'revision' in initial ? initial.revision : undefined,
+        },
+        true,
+      )
     }
-    const unsubscribe = useGameStore.subscribe(() => {
-      window.clearTimeout(timeoutId)
-      setStatus('saving')
-      timeoutId = window.setTimeout(persist, 180)
-    })
 
-    return () => {
-      window.clearTimeout(timeoutId)
-      persist()
-      unsubscribe()
-    }
-  }, [caseContentVersion, caseId, initialLoad])
+    return useGameStore.subscribe((state) => {
+      const current = persistenceSession.getState()
+      if (
+        current?.caseId !== caseId ||
+        current.caseContentVersion !== caseContentVersion
+      )
+        return
+
+      const storage = getCaseStorage()
+      let revision = current.revision
+      if (revision === undefined) {
+        const existing = loadCaseProgress(storage, caseId, caseContentVersion)
+        if (existing.status === 'error' || existing.status === 'restored') {
+          persistenceSession.setState(
+            {
+              ...current,
+              status: existing.status === 'error' ? 'error' : 'conflict',
+            },
+            true,
+          )
+          return
+        }
+        revision = existing.revision
+      }
+
+      const result = saveCaseProgress(
+        storage,
+        caseId,
+        caseContentVersion,
+        state,
+        undefined,
+        revision,
+      )
+      persistenceSession.setState(
+        {
+          ...current,
+          status: result.ok
+            ? 'saved'
+            : 'conflict' in result
+              ? 'conflict'
+              : 'error',
+          revision: result.ok ? result.revision : revision,
+        },
+        true,
+      )
+    })
+  }, [caseContentVersion, caseId])
 
   return status
 }

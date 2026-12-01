@@ -68,6 +68,8 @@ export function InvestigationWorkbench({
     caseDefinition.id,
     caseDefinition.contentVersion,
   )
+  const showSaveWarning =
+    persistenceStatus === 'error' || persistenceStatus === 'conflict'
   const selectedTool = useGameStore((state) => state.selectedTool)
   const selectTool = useGameStore((state) => state.selectTool)
   const currentEvidenceId = useGameStore((state) => state.currentEvidenceId)
@@ -380,7 +382,10 @@ export function InvestigationWorkbench({
   }
 
   return (
-    <main className={styles.workbench}>
+    <main
+      className={styles.workbench}
+      data-save-warning={showSaveWarning || undefined}
+    >
       <header className={styles.topbar}>
         <Link
           className={styles.backLink}
@@ -467,6 +472,11 @@ export function InvestigationWorkbench({
           <CircleHelp aria-hidden="true" size={17} />
           {text('ui.controls')}
         </button>
+        {showSaveWarning ? (
+          <p className="save-warning" role="alert">
+            {text(`ui.save-status.${persistenceStatus}`)}
+          </p>
+        ) : null}
       </header>
 
       {helpOpen ? (
@@ -810,9 +820,11 @@ export function InvestigationWorkbench({
             </button>
           ))}
         </div>
-        <span className={styles.sessionState} aria-live="polite">
-          {text(`ui.save-status.${persistenceStatus}`)}
-        </span>
+        {showSaveWarning ? null : (
+          <span className={styles.sessionState} aria-live="polite">
+            {text(`ui.save-status.${persistenceStatus}`)}
+          </span>
+        )}
       </footer>
       <footer
         className={styles.archiveDock}

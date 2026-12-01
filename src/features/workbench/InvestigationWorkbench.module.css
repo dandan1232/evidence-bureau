@@ -17,6 +17,18 @@
   grid-template-columns: 9rem minmax(12rem, 1fr) auto auto;
 }
 
+.workbench[data-save-warning] {
+  grid-template-rows: auto minmax(0, 1fr) 5rem;
+}
+
+.workbench[data-save-warning] > .topbar {
+  grid-template-rows: 4.75rem auto;
+}
+
+.topbar > :global(.save-warning) {
+  grid-column: 1 / -1;
+}
+
 .backLink {
   display: flex;
   align-items: center;
@@ -787,6 +799,14 @@
     top: 0;
     grid-template-columns: 3rem minmax(0, 1fr) 3rem;
     grid-template-rows: 4rem 3rem;
+  }
+
+  .workbench[data-save-warning] {
+    grid-template-rows: auto auto auto;
+  }
+
+  .workbench[data-save-warning] > .topbar {
+    grid-template-rows: 4rem 3rem auto;
   }
 
   .backLink {

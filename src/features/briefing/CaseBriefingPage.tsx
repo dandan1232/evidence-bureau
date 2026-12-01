@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom'
 
 import { translate } from '../../cases/localization'
 import type { CaseBundle } from '../../cases/loader'
-import { hasRestorableProgress } from '../../state/save-store'
+import { getCaseStorage, hasRestorableProgress } from '../../state/save-store'
 import styles from './CaseBriefingPage.module.css'
 
 type CaseBriefingPageProps = {
@@ -25,7 +25,7 @@ export function CaseBriefingPage({ bundle }: CaseBriefingPageProps) {
   const { caseDefinition, messages } = bundle
   const [hasProgress] = useState(() =>
     hasRestorableProgress(
-      localStorage,
+      getCaseStorage(),
       caseDefinition.id,
       caseDefinition.contentVersion,
     ),

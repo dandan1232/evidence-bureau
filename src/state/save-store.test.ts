@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   caseSaveKey,
+  getCaseStorage,
   hasRestorableProgress,
   loadCaseProgress,
   saveCaseProgress,
@@ -25,15 +26,23 @@ describe('case save store', () => {
     const storage = createMemoryStorage()
     const savedAt = new Date('2026-09-24T03:00:00.000Z')
 
-    expect(
-      saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress, savedAt),
-    ).toEqual({ ok: true })
+    const saved = saveCaseProgress(
+      storage,
+      'vanished-tenant',
+      '0.1.0',
+      progress,
+      savedAt,
+    )
+    const revision = storage.getItem(caseSaveKey('vanished-tenant'))
+
+    expect(saved).toEqual({ ok: true, revision })
     expect(
       loadCaseProgress(storage, 'vanished-tenant', '0.1.0', savedAt),
     ).toEqual({
       status: 'restored',
       progress,
       savedAt: savedAt.toISOString(),
+      revision,
     })
     expect(hasRestorableProgress(storage, 'vanished-tenant', '0.1.0')).toBe(
       true,
@@ -55,6 +64,7 @@ describe('case save store', () => {
     expect(result).toEqual({
       status: 'recovered',
       backupKey: `${key}:corrupt:42`,
+      revision: null,
     })
     expect(storage.getItem(key)).toBeNull()
     expect(storage.getItem(`${key}:corrupt:42`)).toBe('{broken json')
@@ -104,6 +114,175 @@ describe('case save store', () => {
     expect(
       saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress),
     ).toMatchObject({ ok: false })
+  })
+
+  it('浏览器拒绝访问存储时，读取和写入均返回错误状态', () => {
+    const error = new DOMException('Access denied', 'SecurityError')
+    const storage = createMemoryStorage()
+    storage.getItem = () => {
+      throw error
+    }
+    const localStorageGetter = vi
+      .spyOn(window, 'localStorage', 'get')
+      .mockImplementation(() => {
+        throw error
+      })
+
+    try {
+      expect(getCaseStorage()).toBeUndefined()
+      for (const unavailable of [undefined, storage]) {
+        expect(
+          loadCaseProgress(unavailable, 'vanished-tenant', '0.1.0'),
+        ).toEqual({ status: 'error' })
+        expect(
+          hasRestorableProgress(unavailable, 'vanished-tenant', '0.1.0'),
+        ).toBe(false)
+        expect(
+          saveCaseProgress(
+            unavailable,
+            'vanished-tenant',
+            '0.1.0',
+            progress,
+            undefined,
+            null,
+          ),
+        ).toMatchObject({ ok: false })
+      }
+    } finally {
+      localStorageGetter.mockRestore()
+    }
+  })
+
+  it('拒绝写入无效进度并保留之前的存档', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress)
+    const revision = storage.getItem(key)
+
+    expect(
+      saveCaseProgress(storage, 'vanished-tenant', '0.1.0', {
+        ...progress,
+        failedSubmissions: -1,
+      }),
+    ).toMatchObject({ ok: false })
+    expect(storage.getItem(key)).toBe(revision)
+  })
+
+  it('阻止旧标签页覆盖新存档，并允许从最新版本继续保存', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    const now = new Date('2026-09-24T03:00:00.000Z')
+
+    expect(loadCaseProgress(storage, 'vanished-tenant', '0.1.0')).toEqual({
+      status: 'fresh',
+      revision: null,
+    })
+    expect(
+      saveCaseProgress(
+        storage,
+        'vanished-tenant',
+        '0.1.0',
+        progress,
+        now,
+        null,
+      ),
+    ).toMatchObject({ ok: true })
+    const originalRevision = storage.getItem(key)
+    const updated = { ...progress, selectedTool: 'ultraviolet' as const }
+    expect(
+      saveCaseProgress(
+        storage,
+        'vanished-tenant',
+        '0.1.0',
+        updated,
+        now,
+        originalRevision,
+      ),
+    ).toMatchObject({ ok: true })
+    const newerRevision = storage.getItem(key)
+
+    expect(
+      saveCaseProgress(
+        storage,
+        'vanished-tenant',
+        '0.1.0',
+        progress,
+        now,
+        originalRevision,
+      ),
+    ).toEqual({ ok: false, conflict: true })
+    expect(
+      saveCaseProgress(
+        storage,
+        'vanished-tenant',
+        '0.1.0',
+        progress,
+        now,
+        null,
+      ),
+    ).toEqual({ ok: false, conflict: true })
+    expect(storage.getItem(key)).toBe(newerRevision)
+    expect(loadCaseProgress(storage, 'vanished-tenant', '0.1.0')).toMatchObject(
+      {
+        status: 'restored',
+        progress: updated,
+        revision: newerRevision,
+      },
+    )
+  })
+
+  it('备份失败时保留损坏存档并报告错误', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    storage.setItem(key, '{broken json')
+    storage.setItem = () => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError')
+    }
+
+    expect(
+      loadCaseProgress(storage, 'vanished-tenant', '0.1.0', new Date(42)),
+    ).toEqual({ status: 'error' })
+    expect(storage.getItem(key)).toBe('{broken json')
+  })
+
+  it('保留了备份但无法删除旧键时，以旧值作为版本凭据', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    const backupKey = `${key}:corrupt:42`
+    storage.setItem(key, '{broken json')
+    storage.removeItem = () => {
+      throw new DOMException('Access denied', 'SecurityError')
+    }
+
+    expect(
+      loadCaseProgress(storage, 'vanished-tenant', '0.1.0', new Date(42)),
+    ).toEqual({
+      status: 'recovered',
+      backupKey,
+      revision: '{broken json',
+    })
+    expect(storage.getItem(key)).toBe('{broken json')
+    expect(storage.getItem(backupKey)).toBe('{broken json')
+  })
+
+  it('隔离坏档时保留其他标签已写入的新存档', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    const backupKey = `${key}:corrupt:42`
+    saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress)
+    const replacement = storage.getItem(key)!
+    storage.setItem(key, '{broken json')
+    const setItem = storage.setItem.bind(storage)
+    storage.setItem = (storageKey, value) => {
+      setItem(storageKey, value)
+      if (storageKey === backupKey) setItem(key, replacement)
+    }
+
+    expect(
+      loadCaseProgress(storage, 'vanished-tenant', '0.1.0', new Date(42)),
+    ).toEqual({ status: 'error' })
+    expect(storage.getItem(key)).toBe(replacement)
+    expect(storage.getItem(backupKey)).toBe('{broken json')
   })
 })
 

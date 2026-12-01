@@ -56,48 +56,84 @@ export type SavedProgress = z.infer<typeof SavedProgressSchema>
 export type SaveEnvelope = z.infer<typeof SaveEnvelopeSchema>
 
 export type LoadProgressResult =
-  | { status: 'fresh' }
-  | { status: 'restored'; progress: SavedProgress; savedAt: string }
-  | { status: 'recovered'; backupKey: string }
+  | { status: 'fresh'; revision: null }
+  | {
+      status: 'restored'
+      progress: SavedProgress
+      savedAt: string
+      revision: string
+    }
+  | { status: 'recovered'; backupKey: string; revision: string | null }
+  | { status: 'error' }
 
-export type SaveProgressResult = { ok: true } | { ok: false; error: unknown }
+export type SaveProgressResult =
+  | { ok: true; revision: string }
+  | { ok: false; conflict: true }
+  | { ok: false; error: unknown }
+
+export function getCaseStorage(): Storage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
 
 export function caseSaveKey(caseId: string) {
   return `evidence-bureau:save:${caseId}`
 }
 
 export function saveCaseProgress(
-  storage: Storage,
+  storage: Storage | undefined,
   caseId: string,
   caseContentVersion: string,
   progress: SavedProgress,
   now = new Date(),
+  expectedRevision?: string | null,
 ): SaveProgressResult {
-  const envelope = SaveEnvelopeSchema.parse({
-    saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
-    savedAt: now.toISOString(),
-    caseId,
-    caseContentVersion,
-    payload: progress,
-  })
-
   try {
-    storage.setItem(caseSaveKey(caseId), JSON.stringify(envelope))
-    return { ok: true }
+    if (!storage) throw new Error('浏览器存储不可用')
+
+    const key = caseSaveKey(caseId)
+    const envelope = SaveEnvelopeSchema.parse({
+      saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+      savedAt: now.toISOString(),
+      caseId,
+      caseContentVersion,
+      payload: progress,
+    })
+
+    if (
+      expectedRevision !== undefined &&
+      storage.getItem(key) !== expectedRevision
+    ) {
+      return { ok: false, conflict: true }
+    }
+
+    const revision = JSON.stringify(envelope)
+    storage.setItem(key, revision)
+    return { ok: true, revision }
   } catch (error) {
     return { ok: false, error }
   }
 }
 
 export function loadCaseProgress(
-  storage: Storage,
+  storage: Storage | undefined,
   caseId: string,
   caseContentVersion: string,
   now = new Date(),
 ): LoadProgressResult {
+  if (!storage) return { status: 'error' }
+
   const key = caseSaveKey(caseId)
-  const raw = storage.getItem(key)
-  if (raw === null) return { status: 'fresh' }
+  let raw: string | null
+  try {
+    raw = storage.getItem(key)
+  } catch {
+    return { status: 'error' }
+  }
+  if (raw === null) return { status: 'fresh', revision: null }
 
   try {
     const envelope = SaveEnvelopeSchema.parse(JSON.parse(raw))
@@ -111,6 +147,7 @@ export function loadCaseProgress(
       status: 'restored',
       progress: envelope.payload,
       savedAt: envelope.savedAt,
+      revision: raw,
     }
   } catch {
     return quarantineInvalidSave(storage, key, raw, now)
@@ -118,14 +155,16 @@ export function loadCaseProgress(
 }
 
 export function hasRestorableProgress(
-  storage: Storage,
+  storage: Storage | undefined,
   caseId: string,
   caseContentVersion: string,
 ) {
-  const raw = storage.getItem(caseSaveKey(caseId))
-  if (raw === null) return false
+  if (!storage) return false
 
   try {
+    const raw = storage.getItem(caseSaveKey(caseId))
+    if (raw === null) return false
+
     const envelope = SaveEnvelopeSchema.parse(JSON.parse(raw))
     return (
       envelope.caseId === caseId &&
@@ -145,9 +184,15 @@ function quarantineInvalidSave(
   const backupKey = `${key}:corrupt:${now.getTime()}`
   try {
     storage.setItem(backupKey, raw)
+    if (storage.getItem(key) !== raw) return { status: 'error' }
+  } catch {
+    return { status: 'error' }
+  }
+
+  try {
     storage.removeItem(key)
   } catch {
-    // 即使浏览器拒绝备份，也必须允许应用以新档启动。
+    return { status: 'recovered', backupKey, revision: raw }
   }
-  return { status: 'recovered', backupKey }
+  return { status: 'recovered', backupKey, revision: null }
 }

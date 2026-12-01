@@ -105,6 +105,6 @@ export const useGameStore = create<InvestigationState>((set) => ({
     set((state) => ({ failedSubmissions: state.failedSubmissions + 1 })),
   completeCase: (rating, completedAt = new Date().toISOString()) =>
     set({ rating, completedAt }),
-  hydrateProgress: (progress) => set(progress),
+  hydrateProgress: (progress) => set({ ...createInitialState(), ...progress }),
   resetInvestigation: () => set(createInitialState()),
 }))
