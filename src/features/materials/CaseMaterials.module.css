@@ -87,6 +87,20 @@
   border-color: var(--color-accent);
 }
 
+@media (min-width: 62rem) {
+  .headerActions {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  .headerActions strong {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  .headerActions button {
+    justify-content: space-between;
+  }
+}
+
 .ledger {
   display: grid;
   width: min(100%, 72rem);

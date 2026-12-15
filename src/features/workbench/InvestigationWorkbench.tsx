@@ -60,6 +60,9 @@ type InvestigationWorkbenchProps = {
   bundle: CaseBundle
 }
 
+const PhotoMatch = lazy(async () => ({
+  default: (await import('../photo/PhotoMatch')).PhotoMatch,
+}))
 const AudioLab = lazy(async () => ({
   default: (await import('../audio-lab/AudioLab')).AudioLab,
 }))
@@ -80,6 +83,7 @@ type WorkbenchSection =
   | 'film-reconstruction'
   | 'footage'
   | 'audio'
+  | 'photo'
   | 'hints'
 
 export function InvestigationWorkbench({
@@ -168,13 +172,16 @@ export function InvestigationWorkbench({
   const experimentUnlocked =
     activeExperiment?.requiredClueIds.every((id) => discoveredSet.has(id)) ??
     false
-  const resultClueId = viewingFilm
-    ? film?.resultClueId
-    : activeSection === 'footage'
-      ? footage?.resultClueId
-      : activeSection === 'audio'
-        ? 'sound-reconstruction'
-        : activeExperiment?.resultClueId
+  const materialResults: Partial<Record<WorkbenchSection, string | undefined>> =
+    {
+      film: film?.resultClueId,
+      'film-reconstruction': film?.resultClueId,
+      footage: footage?.resultClueId,
+      audio: 'sound-reconstruction',
+      photo: 'photo-station',
+    }
+  const resultClueId =
+    materialResults[activeSection] ?? activeExperiment?.resultClueId
   const focusExperiment = useCallback(
     (element: HTMLDivElement | null) => {
       if (element) focusWorkbenchTarget(element)
@@ -920,9 +927,24 @@ export function InvestigationWorkbench({
           onOpenFilm={() => setActiveSection('film')}
           onOpenFootage={() => setActiveSection('footage')}
           onOpenAudio={() => setActiveSection('audio')}
+          onOpenPhoto={() => setActiveSection('photo')}
         />
       </div>
 
+      {activeSection === 'photo' && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <Suspense fallback={<p>正在载入勘验照…</p>}>
+            <PhotoMatch
+              recorded={discoveredSet.has('photo-station')}
+              onRecord={() => discoverClue('photo-station')}
+            />
+          </Suspense>
+        </div>
+      )}
       {activeSection === 'audio' && (
         <div
           className={styles.archiveWorkspace}
@@ -1088,7 +1110,7 @@ export function InvestigationWorkbench({
           <button type="button" onClick={() => setActiveSection('film')}>
             {text('film.back')}
           </button>
-        ) : ['film', 'footage', 'audio'].includes(activeSection) ? (
+        ) : materialResults[activeSection] ? (
           <button type="button" onClick={() => setActiveSection('materials')}>
             <BookOpenText aria-hidden="true" size={16} />
             {text('ui.navMaterials')}

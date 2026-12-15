@@ -1,6 +1,4 @@
 import { lazy, Suspense, useState } from 'react'
-import { CameraModel } from '../models/CameraModel'
-import { KeyModel } from '../models/KeyModel'
 import { HotelRoom } from './HotelRoom'
 import { KeyTrial } from './KeyTrial'
 import { WalkView } from './WalkView'
@@ -170,23 +168,11 @@ export function FieldRoom({
         floor={moved ? shifted : layout}
         label="407 号房第一人称视角"
       >
-        <HotelRoom shift={moved ? 0.82 : 0} hatchOpen={unlocked} />
-        <group
-          position={[-0.21, 0.751, moved ? 1.24 : 0.42]}
-          scale={0.1}
-          rotation-y={0.25}
-        >
-          <CameraModel tool="white-light" />
-        </group>
-        {step === 'table' && (
-          <group
-            position={[0.22, 0.755, 0.55]}
-            scale={0.1}
-            rotation={[-Math.PI / 2, 0, -0.36]}
-          >
-            <KeyModel tool="white-light" />
-          </group>
-        )}
+        <HotelRoom
+          shift={moved ? 0.82 : 0}
+          hatchOpen={unlocked}
+          keyOnDesk={step === 'table'}
+        />
       </WalkView>
       <aside className={styles.panel}>
         <header>

@@ -2,6 +2,7 @@ import {
   ArrowDown,
   AudioLines,
   BookOpenText,
+  Camera,
   Cctv,
   FileText,
   Film,
@@ -20,6 +21,7 @@ type CaseMaterialsProps = {
   onOpenFilm: () => void
   onOpenFootage: () => void
   onOpenAudio: () => void
+  onOpenPhoto: () => void
 }
 
 export function CaseMaterials({
@@ -28,6 +30,7 @@ export function CaseMaterials({
   onOpenFilm,
   onOpenFootage,
   onOpenAudio,
+  onOpenPhoto,
 }: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
   const { timelinePuzzle } = caseDefinition
@@ -78,10 +81,16 @@ export function CaseMaterials({
             </button>
           )}
           {caseDefinition.id === 'vanished-tenant' && (
-            <button type="button" onClick={onOpenAudio}>
-              录音波形分析
-              <AudioLines size={16} aria-hidden="true" />
-            </button>
+            <>
+              <button type="button" onClick={onOpenAudio}>
+                录音波形分析
+                <AudioLines size={16} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={onOpenPhoto}>
+                照片机位反推
+                <Camera size={16} aria-hidden="true" />
+              </button>
+            </>
           )}
         </div>
       </header>

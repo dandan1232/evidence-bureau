@@ -1,11 +1,21 @@
 import { useGLTF } from '@react-three/drei'
 import { useEffect, useMemo } from 'react'
 
+import { CameraModel } from '../models/CameraModel'
+import { KeyModel } from '../models/KeyModel'
 import { furnishRoom } from './hotel-furnishings'
 
-type HotelRoomProps = { shift: number; hatchOpen?: boolean }
+type HotelRoomProps = {
+  shift: number
+  hatchOpen?: boolean
+  keyOnDesk?: boolean
+}
 
-export function HotelRoom({ shift, hatchOpen = false }: HotelRoomProps) {
+export function HotelRoom({
+  shift,
+  hatchOpen = false,
+  keyOnDesk = true,
+}: HotelRoomProps) {
   const { scene } = useGLTF(
     '/cases/vanished-tenant/evidence/desk.glb',
     false,
@@ -56,6 +66,22 @@ export function HotelRoom({ shift, hatchOpen = false }: HotelRoomProps) {
         color="#ffc888"
       />
       <primitive object={room.group} dispose={null} />
+      <group
+        position={[-0.21, 0.751, 0.42 + shift]}
+        scale={0.1}
+        rotation-y={0.25}
+      >
+        <CameraModel tool="white-light" />
+      </group>
+      {keyOnDesk && (
+        <group
+          position={[0.22, 0.755, 0.55 + shift]}
+          scale={0.1}
+          rotation={[-Math.PI / 2, 0, -0.36]}
+        >
+          <KeyModel tool="white-light" />
+        </group>
+      )}
       <primitive
         object={room.desk}
         position={[0, -0.01, 0.38 + shift]}

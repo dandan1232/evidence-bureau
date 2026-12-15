@@ -406,6 +406,14 @@
       "methodKey": "sound.method"
     },
     {
+      "id": "photo-station",
+      "kind": "experiment",
+      "evidenceId": "moved-desk",
+      "titleKey": "clue.photo.title",
+      "descriptionKey": "clue.photo.description",
+      "methodKey": "photo.method"
+    },
+    {
       "id": "film-position-result",
       "kind": "document",
       "methodKey": "film.method",
