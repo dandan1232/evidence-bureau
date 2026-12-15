@@ -13,6 +13,7 @@ import {
   RotateCw,
   ScanLine,
   Timer,
+  Wrench,
 } from 'lucide-react'
 import {
   useCallback,
@@ -37,6 +38,7 @@ import {
 } from '../authoring/AuthoringPanel'
 import { canEnableAuthoringMode } from '../authoring/authoring-gate'
 import { DeductionBoard } from '../deduction-board/DeductionBoard'
+import { CameraTeardown } from '../experiments/CameraTeardown'
 import { CameraTimerExperiment } from '../experiments/CameraTimerExperiment'
 import { FilmComparison } from '../film/FilmComparison'
 import { HintPanel } from '../hints/HintPanel'
@@ -61,6 +63,7 @@ type WorkbenchSection =
   | 'materials'
   | 'deduction'
   | 'experiment'
+  | 'teardown'
   | 'reconstruction'
   | 'film'
   | 'film-reconstruction'
@@ -778,14 +781,24 @@ export function InvestigationWorkbench({
           ) : null}
 
           {cameraExperiment?.evidenceId === currentEvidence.id ? (
-            <button
-              className={styles.experimentEntry}
-              type="button"
-              onClick={() => setActiveSection('experiment')}
-            >
-              <Timer size={18} aria-hidden="true" />
-              {text('ui.openCameraExperiment')}
-            </button>
+            <div className={styles.cameraEntries}>
+              <button
+                className={styles.experimentEntry}
+                type="button"
+                onClick={() => setActiveSection('teardown')}
+              >
+                <Wrench size={16} aria-hidden="true" />
+                拆解旧相机
+              </button>
+              <button
+                className={styles.experimentEntry}
+                type="button"
+                onClick={() => setActiveSection('experiment')}
+              >
+                <Timer size={18} aria-hidden="true" />
+                {text('ui.openCameraExperiment')}
+              </button>
+            </div>
           ) : null}
 
           <section
@@ -880,6 +893,16 @@ export function InvestigationWorkbench({
             recorded={discoveredSet.has(film.resultClueId)}
             onRecord={() => discoverClue(film.resultClueId)}
           />
+        </div>
+      )}
+
+      {activeSection === 'teardown' && cameraExperiment && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <CameraTeardown onExperiment={() => setActiveSection('experiment')} />
         </div>
       )}
 

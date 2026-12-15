@@ -1,0 +1,139 @@
+.lab {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr) clamp(20rem, 28vw, 25rem);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: auto;
+}
+
+.viewer {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 18rem;
+  background: radial-gradient(ellipse, #302f2b, #101113 76%);
+}
+.viewer > span {
+  position: absolute;
+  top: 1rem;
+  left: 1.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+.viewer > p {
+  margin: auto;
+  padding: 1rem;
+}
+.panel {
+  padding: clamp(1rem, 1.5vw, 1.75rem);
+  border-left: 1px solid var(--color-border);
+  overflow: auto;
+}
+.panel header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.panel h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.panel header span,
+.panel p,
+.panel ol {
+  color: var(--color-text-muted);
+  font-size: 0.925rem;
+  line-height: 1.75;
+}
+.panel ol {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.panel li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.35rem;
+}
+.panel li::before {
+  content: '';
+  display: block;
+  width: 0.48rem;
+  height: 0.48rem;
+  border: 1px solid var(--color-border-strong);
+}
+.panel li[data-done='true']::before {
+  background: var(--color-primary-light);
+}
+.panel li[aria-current] {
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+.panel li[aria-current]::before {
+  outline: 1px solid var(--color-primary-light);
+  outline-offset: 3px;
+}
+.panel p {
+  min-height: 4.8em;
+}
+.panel button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+.panel .primary {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: white;
+}
+.panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.panel button:enabled:hover {
+  border-color: var(--color-accent);
+}
+.readout {
+  display: grid;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  padding: 1rem;
+  background: var(--color-surface);
+}
+.readout input {
+  width: 100%;
+  accent-color: var(--color-primary-light);
+}
+.readout span {
+  color: var(--color-warning);
+}
+@media (max-width: 760px) {
+  .lab {
+    display: block;
+    height: auto;
+  }
+  .viewer {
+    height: min(72vw, 23rem);
+  }
+  .panel {
+    border: 0;
+  }
+  .panel ol {
+    display: none;
+  }
+  .panel p {
+    min-height: 0;
+  }
+}

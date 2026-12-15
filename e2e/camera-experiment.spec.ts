@@ -1,5 +1,39 @@
 import { expect, test } from '@playwright/test'
 
+test('旧相机能逐步拆解、慢放快门并还原，原实验仍需解锁', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/#/cases/vanished-tenant/investigation')
+  await page.getByRole('button', { name: /损坏的旧相机/ }).click()
+  const click = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await click('拆解旧相机')
+  const lab = page.getByRole('region', { name: '旧相机拆解' })
+  await expect(lab.locator('canvas')).toBeVisible()
+  for (const step of [
+    '打开后盖',
+    '取出胶卷',
+    '分离机壳与镜头',
+    '放大计时机构',
+    '慢放快门',
+  ])
+    await click(step)
+  const slider = lab.getByRole('slider', { name: '快门慢动作' })
+  await expect(slider).not.toHaveValue('0')
+  await click('暂停慢放')
+  await slider.fill('50')
+  await expect(lab.getByRole('status')).toHaveText('叶片短暂开启')
+  await slider.press('End')
+  await expect(lab.getByRole('status')).toHaveText(/快门闭合/)
+  await click('上一步')
+  await expect(slider).toHaveCount(0)
+  await click('重新组装')
+  await expect(lab.getByRole('button', { name: '打开后盖' })).toBeEnabled()
+  await click('前往快门实验')
+  await expect(page.getByText(/尚未开放。先检查旧相机/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('相机实验可解锁、对照、归档并在刷新后恢复', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/#/cases/vanished-tenant/investigation')

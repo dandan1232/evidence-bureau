@@ -171,6 +171,21 @@
   border-color: var(--color-accent);
 }
 
+.cameraEntries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 1.25rem;
+}
+
+.cameraEntries .experimentEntry {
+  flex: 1 0 auto;
+  width: auto;
+  padding-inline: 0.5rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
 .viewer {
   display: grid;
   min-width: 0;

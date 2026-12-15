@@ -80,23 +80,28 @@ function buildCamera() {
   spring.position.set(0.425, 0.37, 0.117)
   root.add(spring)
 
-  // Seven overlapping curved leaves retract around pivots on the shutter rim.
+  // Each blade overlaps its neighbours at rest. Its full sweep fits behind
+  // the 20.3 mm rim, leaving a clear aperture of radius 8.2 mm at mid-cycle.
+  const bladeCount = 10
+  const pivotRadius = 0.11
+  const bladeStep = (Math.PI * 2) / bladeCount
+  materials.blades.color.set('#666b70')
   const profile = new Shape()
-  profile.moveTo(-0.084, -0.006)
-  profile.quadraticCurveTo(-0.02, -0.06, 0.071, -0.044)
-  profile.lineTo(0.082, 0.028)
-  profile.lineTo(0.044, 0.105)
-  profile.quadraticCurveTo(-0.014, 0.018, -0.084, -0.006)
+  profile.moveTo(-0.121, -0.006)
+  profile.quadraticCurveTo(-0.045, -0.032, 0.048, -0.015)
+  profile.lineTo(0.048, 0.036)
+  profile.lineTo(0.025, 0.088)
+  profile.quadraticCurveTo(-0.042, 0.043, -0.121, -0.006)
   const geometry = new ShapeGeometry(profile, 8)
-  const leaves = Array.from({ length: 7 }, (_, i) => {
+  const leaves = Array.from({ length: bladeCount }, (_, i) => {
     const leaf = new Mesh(
       geometry,
       i % 2 === 0 ? materials.blades : materials.dark,
     )
-    const angle = (i * Math.PI * 2) / 7
+    const angle = i * bladeStep
     leaf.position.set(
-      -0.035 + 0.075 * Math.cos(angle),
-      0.35 + 0.075 * Math.sin(angle),
+      -0.035 + pivotRadius * Math.cos(angle),
+      0.35 + pivotRadius * Math.sin(angle),
       0.103 + i * 0.001,
     )
     root.add(leaf)
@@ -140,7 +145,7 @@ function buildCamera() {
       top.position.y = separate * 0.34
       lens.position.set(-0.64 * separate, 0, 0.58 * separate)
       const phase = progress * Math.PI * 2
-      const release = Math.pow(Math.sin(progress * Math.PI), 14)
+      const release = Math.pow(Math.sin(progress * Math.PI), 8)
       hand.rotation.z = -0.62 - phase
       gears.forEach((gear, i) => {
         gear.rotation.z =
@@ -149,7 +154,7 @@ function buildCamera() {
       spring.rotation.z = phase
       spring.scale.setScalar(1 - 0.13 * Math.sin(Math.PI * progress))
       leaves.forEach((leaf, i) => {
-        leaf.rotation.z = (i * Math.PI * 2) / 7 - release * 1.38
+        leaf.rotation.z = i * bladeStep - release * 1.22
       })
     },
     dispose() {

@@ -98,6 +98,8 @@ pnpm build
 
 相机和钥匙的模型代码在 `src/features/models/`。两件小物证按每场景单位 100 毫米建模，桌子用米建模。所有材质与照明均在本地生成或随站点发布，无需连接模型生成服务器。
 
+在物证台选中旧相机，点击「拆解旧相机」可以打开后盖、取出胶卷并分离机壳和镜头。放大计时机构后，可以慢放或拖动滑块查看快门。拆解演示不计入调查进度，验证实际延时仍需完成相机实验。
+
 - 可编辑源文件：`assets/evidence/desk.blend`
 - 网页资源：`public/cases/vanished-tenant/evidence/desk.glb`
 - 重建脚本：`scripts/build-desk.py`，使用 Blender 4.5 LTS 制作，无外部素材依赖。
