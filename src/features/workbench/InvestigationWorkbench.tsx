@@ -60,6 +60,9 @@ type InvestigationWorkbenchProps = {
   bundle: CaseBundle
 }
 
+const AudioLab = lazy(async () => ({
+  default: (await import('../audio-lab/AudioLab')).AudioLab,
+}))
 const FieldRoom = lazy(async () => ({
   default: (await import('../room/FieldRoom')).FieldRoom,
 }))
@@ -76,6 +79,7 @@ type WorkbenchSection =
   | 'film'
   | 'film-reconstruction'
   | 'footage'
+  | 'audio'
   | 'hints'
 
 export function InvestigationWorkbench({
@@ -168,7 +172,9 @@ export function InvestigationWorkbench({
     ? film?.resultClueId
     : activeSection === 'footage'
       ? footage?.resultClueId
-      : activeExperiment?.resultClueId
+      : activeSection === 'audio'
+        ? 'sound-reconstruction'
+        : activeExperiment?.resultClueId
   const focusExperiment = useCallback(
     (element: HTMLDivElement | null) => {
       if (element) focusWorkbenchTarget(element)
@@ -913,8 +919,24 @@ export function InvestigationWorkbench({
           focusTimeline={focusWorkbenchTarget}
           onOpenFilm={() => setActiveSection('film')}
           onOpenFootage={() => setActiveSection('footage')}
+          onOpenAudio={() => setActiveSection('audio')}
         />
       </div>
+
+      {activeSection === 'audio' && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <Suspense fallback={<p>正在读取模拟录音…</p>}>
+            <AudioLab
+              recorded={discoveredSet.has('sound-reconstruction')}
+              onRecord={() => discoverClue('sound-reconstruction')}
+            />
+          </Suspense>
+        </div>
+      )}
 
       {activeSection === 'footage' && footage && (
         <div
@@ -1066,7 +1088,7 @@ export function InvestigationWorkbench({
           <button type="button" onClick={() => setActiveSection('film')}>
             {text('film.back')}
           </button>
-        ) : activeSection === 'film' || activeSection === 'footage' ? (
+        ) : ['film', 'footage', 'audio'].includes(activeSection) ? (
           <button type="button" onClick={() => setActiveSection('materials')}>
             <BookOpenText aria-hidden="true" size={16} />
             {text('ui.navMaterials')}

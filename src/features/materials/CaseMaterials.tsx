@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  AudioLines,
   BookOpenText,
   Cctv,
   FileText,
@@ -18,6 +19,7 @@ type CaseMaterialsProps = {
   focusTimeline: (target: HTMLElement) => void
   onOpenFilm: () => void
   onOpenFootage: () => void
+  onOpenAudio: () => void
 }
 
 export function CaseMaterials({
@@ -25,6 +27,7 @@ export function CaseMaterials({
   focusTimeline,
   onOpenFilm,
   onOpenFootage,
+  onOpenAudio,
 }: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
   const { timelinePuzzle } = caseDefinition
@@ -72,6 +75,12 @@ export function CaseMaterials({
             <button type="button" onClick={onOpenFootage}>
               {text('corridor.open')}
               <Cctv size={16} aria-hidden="true" />
+            </button>
+          )}
+          {caseDefinition.id === 'vanished-tenant' && (
+            <button type="button" onClick={onOpenAudio}>
+              录音波形分析
+              <AudioLines size={16} aria-hidden="true" />
             </button>
           )}
         </div>

@@ -398,6 +398,14 @@
       "methodKey": "tunnel.method"
     },
     {
+      "id": "sound-reconstruction",
+      "kind": "experiment",
+      "evidenceId": "damaged-camera",
+      "titleKey": "clue.sound.title",
+      "descriptionKey": "clue.sound.description",
+      "methodKey": "sound.method"
+    },
+    {
       "id": "film-position-result",
       "kind": "document",
       "methodKey": "film.method",
