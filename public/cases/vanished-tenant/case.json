@@ -390,6 +390,14 @@
       "methodKey": "room.key.method"
     },
     {
+      "id": "tunnel-survey",
+      "kind": "experiment",
+      "evidenceId": "moved-desk",
+      "titleKey": "clue.tunnel.title",
+      "descriptionKey": "clue.tunnel.description",
+      "methodKey": "tunnel.method"
+    },
+    {
       "id": "film-position-result",
       "kind": "document",
       "methodKey": "film.method",

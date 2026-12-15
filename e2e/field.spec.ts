@@ -20,6 +20,7 @@ test('407 客房可转身、移动、蹲下、开灯及检查物证', async ({ p
   page.on('pageerror', (e) => errors.push(e.message))
   const room = await visit(page)
   await expect(room.getByText('017°')).toBeVisible()
+  await expect(button(page, '进入检修通道')).toHaveCount(0)
   await button(page, '向右转').click()
   await expect(room.getByText('032°')).toBeVisible()
   await page.keyboard.press('f')
@@ -73,8 +74,41 @@ test('黄铜钥匙先核对房门再打开检修口，刷新后保留试验结�
   await button(page, '现场').click()
   await button(page, '写字台').click()
   await expect(page.getByText(/下面有一架梯子/)).toBeVisible()
+  await expect(button(page, '进入检修通道')).toBeVisible()
   await button(page, '档案').click()
   await expect(
     page.getByRole('heading', { name: '黄铜钥匙双锁比对' }),
+  ).toHaveCount(1)
+})
+
+test('进入通道核对三处痕迹，排除无法证实的身份，返回客房后仍可复查', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openHatch(page)
+  const click = (name: string) => button(page, name).click()
+  await click('进入检修通道')
+  const tunnel = page.getByRole('region', { name: '检修通道' })
+  await expect(tunnel.locator('canvas')).toBeVisible()
+  await expect(button(page, '鞋印有两种，身份无法确定')).toHaveCount(0)
+  for (const name of [
+    '入口地面',
+    '记录横纹靴印',
+    '深处地面',
+    '记录细斜纹鞋印',
+    '尽头墙面',
+    '记录旧值班签牌',
+    '值班人员留下了窄鞋印',
+  ])
+    await click(name)
+  await expect(tunnel.getByRole('status')).toContainText('没有身份信息')
+  await click('鞋印有两种，身份无法确定')
+  await expect(tunnel.getByRole('status')).toContainText('已归档')
+  await click('沿梯子返回客房')
+  await click('进入检修通道')
+  await expect(tunnel.getByRole('status')).toContainText('已归档')
+  await click('档案')
+  await expect(
+    page.getByRole('heading', { name: '检修通道内的两种鞋印' }),
   ).toHaveCount(1)
 })

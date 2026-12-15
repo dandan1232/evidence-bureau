@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { CameraModel } from '../models/CameraModel'
 import { KeyModel } from '../models/KeyModel'
 import { HotelRoom } from './HotelRoom'
@@ -7,6 +7,9 @@ import { WalkView } from './WalkView'
 import { entrance, hotelFloor, type Viewpoint } from './navigation'
 import styles from './Field.module.css'
 
+const Tunnel = lazy(async () => ({
+  default: (await import('../tunnel/Tunnel')).Tunnel,
+}))
 const places = [
   {
     name: '写字台',
@@ -111,12 +114,17 @@ export function FieldRoom({
   inspect,
   unlocked,
   onUnlock,
+  surveyed,
+  onSurvey,
 }: {
   inspect: (id: string) => void
   unlocked: boolean
   onUnlock: () => void
+  surveyed: boolean
+  onSurvey: () => void
 }) {
   const [pose, setPose] = useState(entrance)
+  const [below, setBelow] = useState(false)
   const [step, setStep] = useState<'table' | 'carried' | 'tested' | 'moved'>(
     unlocked ? 'moved' : 'table',
   )
@@ -128,6 +136,19 @@ export function FieldRoom({
     pose.z > 4.37 &&
     pose.yaw > 90 &&
     pose.yaw < 270
+  if (below && unlocked)
+    return (
+      <Suspense fallback={<p>正在进入检修通道…</p>}>
+        <Tunnel
+          recorded={surveyed}
+          onRecord={onSurvey}
+          onReturn={() => {
+            setBelow(false)
+            setPose(hatchView)
+          }}
+        />
+      </Suspense>
+    )
   if (trial)
     return (
       <KeyTrial
@@ -194,6 +215,11 @@ export function FieldRoom({
                   : '向外移开桌子后，露出了一块带锁的金属盖板。'}
               </p>
               <div className={styles.actions}>
+                {unlocked && (
+                  <button type="button" onClick={() => setBelow(true)}>
+                    进入检修通道
+                  </button>
+                )}
                 {!unlocked && (
                   <button type="button" onClick={() => setTrial('hatch')}>
                     比对检修锁
