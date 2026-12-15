@@ -382,6 +382,14 @@
       "descriptionKey": "clue.key-profile-mismatch.description"
     },
     {
+      "id": "room-key-trial",
+      "kind": "experiment",
+      "evidenceId": "brass-key",
+      "titleKey": "clue.room-key.title",
+      "descriptionKey": "clue.room-key.description",
+      "methodKey": "room.key.method"
+    },
+    {
       "id": "film-position-result",
       "kind": "document",
       "methodKey": "film.method",

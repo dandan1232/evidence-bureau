@@ -590,6 +590,8 @@ export function InvestigationWorkbench({
         >
           <Suspense fallback={<p>正在载入现场…</p>}>
             <FieldRoom
+              unlocked={discoveredSet.has('room-key-trial')}
+              onUnlock={() => discoverClue('room-key-trial')}
               inspect={(id) => {
                 endObservation()
                 setGuidedHotspotId(undefined)

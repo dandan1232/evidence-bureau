@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CameraModel } from '../models/CameraModel'
 import { KeyModel } from '../models/KeyModel'
 import { HotelRoom } from './HotelRoom'
+import { KeyTrial } from './KeyTrial'
 import { WalkView } from './WalkView'
 import { entrance, hotelFloor, type Viewpoint } from './navigation'
 import styles from './Field.module.css'
@@ -33,13 +34,24 @@ const places = [
   },
 ]
 const layout = hotelFloor(0)
+const shifted = hotelFloor(0.82)
+shifted.obstacles = [...shifted.obstacles, [-0.63, 0.63, 0.08, 0.68]]
+const hatchView: Viewpoint = {
+  x: -1.06,
+  z: 0.66,
+  yaw: 76,
+  pitch: -32,
+  low: true,
+}
 
 function Plan({
   pose,
   onGo,
+  moved,
 }: {
   pose: Viewpoint
   onGo: (point: Viewpoint) => void
+  moved: boolean
 }) {
   return (
     <div className={styles.map} aria-label="407 客房平面图">
@@ -48,7 +60,7 @@ function Plan({
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        {layout.obstacles.map(([x, right, z, bottom]) => (
+        {(moved ? shifted : layout).obstacles.map(([x, right, z, bottom]) => (
           <rect
             key={x}
             x={x}
@@ -80,7 +92,13 @@ function Plan({
             left: `${50 + (place.x / 5.4) * 100}%`,
             top: `${(place.z / 5.8) * 100}%`,
           }}
-          onClick={() => onGo({ ...place.view, low: false })}
+          onClick={() =>
+            onGo(
+              moved && place.name === '写字台'
+                ? hatchView
+                : { ...place.view, low: false },
+            )
+          }
         >
           {place.name}
         </button>
@@ -89,52 +107,130 @@ function Plan({
   )
 }
 
-export function FieldRoom({ inspect }: { inspect: (id: string) => void }) {
+export function FieldRoom({
+  inspect,
+  unlocked,
+  onUnlock,
+}: {
+  inspect: (id: string) => void
+  unlocked: boolean
+  onUnlock: () => void
+}) {
   const [pose, setPose] = useState(entrance)
-  const atDesk = Math.abs(pose.x) < 1.36 && pose.z < 2.09
+  const [step, setStep] = useState<'table' | 'carried' | 'tested' | 'moved'>(
+    unlocked ? 'moved' : 'table',
+  )
+  const [trial, setTrial] = useState<'door' | 'hatch'>()
+  const moved = step === 'moved'
+  const atDesk = Math.abs(pose.x) < 1.36 && pose.z < (moved ? 2.35 : 2.09)
   const atDoor =
     Math.abs(pose.x + 1.4) < 1.04 &&
     pose.z > 4.37 &&
     pose.yaw > 90 &&
     pose.yaw < 270
+  if (trial)
+    return (
+      <KeyTrial
+        hatch={trial === 'hatch'}
+        onCancel={() => setTrial(undefined)}
+        onFinish={() => {
+          if (trial === 'door') setStep('tested')
+          else onUnlock()
+          setTrial(undefined)
+        }}
+      />
+    )
   return (
     <section className={styles.field} aria-label="407 客房现场">
       <WalkView
         pose={pose}
         setPose={setPose}
         start={entrance}
-        floor={layout}
+        floor={moved ? shifted : layout}
         label="407 号房第一人称视角"
       >
-        <HotelRoom shift={0} />
-        <group position={[-0.21, 0.751, 0.42]} scale={0.1} rotation-y={0.25}>
+        <HotelRoom shift={moved ? 0.82 : 0} hatchOpen={unlocked} />
+        <group
+          position={[-0.21, 0.751, moved ? 1.24 : 0.42]}
+          scale={0.1}
+          rotation-y={0.25}
+        >
           <CameraModel tool="white-light" />
         </group>
-        <group
-          position={[0.22, 0.755, 0.55]}
-          scale={0.1}
-          rotation={[-Math.PI / 2, 0, -0.36]}
-        >
-          <KeyModel tool="white-light" />
-        </group>
+        {step === 'table' && (
+          <group
+            position={[0.22, 0.755, 0.55]}
+            scale={0.1}
+            rotation={[-Math.PI / 2, 0, -0.36]}
+          >
+            <KeyModel tool="white-light" />
+          </group>
+        )}
       </WalkView>
       <aside className={styles.panel}>
         <header>
           <h1>407 号客房</h1>
           <span>现场复原</span>
         </header>
-        <Plan pose={pose} onGo={setPose} />
-        <p className={styles.hint}>选择地点快速前往，拖动画面环视。</p>
+        <Plan pose={pose} onGo={setPose} moved={moved} />
+        <p className={styles.hint}>
+          {unlocked
+            ? '钥匙试验已归档，北墙盖板已打开。'
+            : moved
+              ? '已露出检修盖板，前往写字台核对。'
+              : step === 'tested'
+                ? '客房门锁不匹配。回到写字台看看桌下。'
+                : step === 'carried'
+                  ? '已拿起黄铜钥匙。去房门试一试。'
+                  : '选择地点快速前往，拖动画面环视。'}
+        </p>
         <div className={styles.details} aria-live="polite">
-          {atDesk ? (
+          {atDesk && moved ? (
+            <>
+              <h2>北墙检修口</h2>
+              <p>
+                {unlocked
+                  ? '钥匙可以打开检修盖板，下面有一架梯子。'
+                  : '向外移开桌子后，露出了一块带锁的金属盖板。'}
+              </p>
+              <div className={styles.actions}>
+                {!unlocked && (
+                  <button type="button" onClick={() => setTrial('hatch')}>
+                    比对检修锁
+                  </button>
+                )}
+                <button type="button" onClick={() => inspect('moved-desk')}>
+                  检查桌子
+                </button>
+              </div>
+            </>
+          ) : atDesk ? (
             <>
               <h2>北墙写字台</h2>
               <p>
-                {pose.low
-                  ? '从低处可以查看桌腿和桌下的结构。'
-                  : '桌上摆着一台相机和一把黄铜钥匙。选择物证，带回调查台检查。'}
+                {step !== 'table'
+                  ? '桌上的钥匙已收起。'
+                  : pose.low
+                    ? '从低处可以查看桌腿和桌下的结构。'
+                    : '桌上摆着一台相机和一把黄铜钥匙。选择物证，带回调查台检查。'}
               </p>
               <div className={styles.actions}>
+                {step === 'table' && (
+                  <button type="button" onClick={() => setStep('carried')}>
+                    拿起黄铜钥匙
+                  </button>
+                )}
+                {step === 'tested' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('moved')
+                      setPose(hatchView)
+                    }}
+                  >
+                    移开写字台
+                  </button>
+                )}
                 <button type="button" onClick={() => inspect('moved-desk')}>
                   检查桌子
                 </button>
@@ -149,6 +245,13 @@ export function FieldRoom({ inspect }: { inspect: (id: string) => void }) {
           ) : atDoor ? (
             <>
               <h2>客房正门</h2>
+              {step === 'carried' && (
+                <div className={styles.actions}>
+                  <button type="button" onClick={() => setTrial('door')}>
+                    比对客房门锁
+                  </button>
+                </div>
+              )}
               <p>门外正对四层走廊。可去材料区调取走廊录像，核对出入记录。</p>
             </>
           ) : pose.x < -1.12 && Math.abs(pose.z - 2.25) < 1.1 ? (
