@@ -13,6 +13,7 @@ type Props = {
   unlocked: boolean
   recorded: boolean
   onRecord: () => void
+  film?: boolean
 }
 
 const openingDepth = 60
@@ -26,7 +27,7 @@ export function DeskReconstruction(props: Props) {
   return (
     <section className={styles.workspace} aria-labelledby={title}>
       <header>
-        <h1 id={title}>{text('scene.title')}</h1>
+        <h1 id={title}>{text(props.film ? 'film.title' : 'scene.title')}</h1>
         {recorded && <span>{text('scene.recorded')}</span>}
       </header>
       {unlocked ? (
@@ -38,8 +39,9 @@ export function DeskReconstruction(props: Props) {
   )
 }
 
-function ReconstructionControls({ text, recorded, onRecord }: Props) {
-  const [distance, setDistance] = useState(recorded ? clearance : 0)
+function ReconstructionControls({ text, recorded, onRecord, film }: Props) {
+  const target = film ? 4 * 8 : clearance
+  const [distance, setDistance] = useState(recorded ? target : 0)
   const [playing, setPlaying] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [overhead, setOverhead] = useState(recorded)
@@ -74,16 +76,18 @@ function ReconstructionControls({ text, recorded, onRecord }: Props) {
   function capture() {
     setPlaying(false)
     setOverhead(true)
-    if (distance < clearance) {
+    if (film && distance !== target) {
+      setFeedback(text(distance < target ? 'film.short' : 'film.far'))
+    } else if (distance < target) {
       setFeedback(
         exposed === 0
           ? text('scene.covered')
           : text('scene.partial').replace('{cm}', String(clearance - distance)),
       )
-    } else if (distance > clearance) {
+    } else if (distance > target) {
       setFeedback(text('scene.beyond'))
     } else {
-      setFeedback(text('scene.success'))
+      setFeedback(text(film ? 'film.success' : 'scene.success'))
       if (!recorded) onRecord()
     }
   }
@@ -162,7 +166,7 @@ function ReconstructionControls({ text, recorded, onRecord }: Props) {
             {text('scene.exposed')} {exposed} / {openingDepth} {unit}
           </span>
         </div>
-        <p>{text('scene.question')}</p>
+        <p>{text(film ? 'film.question' : 'scene.question')}</p>
         <div className={styles.actions}>
           <button type="button" onClick={togglePlayback}>
             {running ? (

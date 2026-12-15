@@ -1,0 +1,262 @@
+.workspace {
+  height: 100%;
+  overflow: auto;
+  padding: clamp(1.25rem, 3vw, 3rem) clamp(1rem, 4vw, 4rem);
+  background: var(--color-background);
+}
+
+.page {
+  max-width: 78rem;
+  margin-inline: auto;
+}
+
+.heading,
+.body,
+.notes,
+.viewer figcaption,
+.tools,
+.tools label,
+.notes label,
+.workspace button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.heading,
+.viewer figcaption {
+  justify-content: space-between;
+}
+
+.heading {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  flex-wrap: wrap;
+}
+
+.heading h1,
+.notes h2,
+.workspace p,
+.viewer {
+  margin: 0;
+}
+
+.heading h1,
+.notes h2 {
+  color: var(--color-text-strong);
+  font-size: var(--text-heading);
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.workspace p,
+.tools {
+  color: var(--color-text-muted);
+}
+
+.heading p,
+.tools,
+.workspace button {
+  font-size: var(--text-small);
+}
+
+.body {
+  padding-block: 1.5rem;
+  align-items: flex-start;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+.viewer {
+  flex: 1;
+  min-width: 0;
+}
+
+.viewer figcaption {
+  margin-bottom: 0.65rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer figcaption::after {
+  flex: 1;
+  order: 1;
+  height: 0.35rem;
+  background: repeating-linear-gradient(
+    to right,
+    var(--color-border-strong) 0 0.55rem,
+    transparent 0.55rem 1rem
+  );
+  content: '';
+}
+
+.viewer figcaption span:last-child {
+  order: 2;
+}
+
+.photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  background: var(--color-surface);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.layer,
+.exposure,
+.scale,
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.photo[data-zoom='true'] .exposure {
+  transform: scale(2.35);
+  transform-origin: 69% 100%;
+}
+
+.socket {
+  position: absolute;
+  top: 42.5%;
+  left: 86.5%;
+  width: 6.1%;
+  height: 12%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 4px #000;
+}
+
+.socket[data-dashed='true'] {
+  border-style: dashed;
+  border-color: #ffce80;
+}
+
+.scale {
+  color: #ffda96;
+  filter: drop-shadow(0 1px 2px #131313);
+}
+
+.divider {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 4px #000;
+  pointer-events: none;
+}
+
+.divider svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.25rem;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #171717;
+  transform: translate(-50%, -50%);
+}
+
+.tools {
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.tools label {
+  flex: 1 1 15rem;
+  white-space: nowrap;
+}
+
+.tools input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  accent-color: var(--color-primary-light);
+  cursor: ew-resize;
+}
+
+.notes {
+  flex: 0 1 21rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.notes h2 {
+  font-size: var(--text-subheading);
+}
+
+.notes p[role='status'] {
+  color: var(--color-text-strong);
+}
+
+.notes fieldset {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.notes legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.notes label {
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.notes input {
+  flex: none;
+  margin: 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary-light);
+}
+
+.workspace button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.25rem;
+  color: var(--color-text-strong);
+  background: var(--color-surface-raised);
+  cursor: pointer;
+}
+
+.workspace .primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary-strong);
+}
+
+.workspace button:enabled:hover {
+  border-color: var(--color-text);
+}
+
+.workspace button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+@media (max-width: 54rem) {
+  .body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .viewer,
+  .notes {
+    flex: auto;
+  }
+}

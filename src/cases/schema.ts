@@ -265,6 +265,12 @@ export const CaseDefinitionSchema = z
     documents: z.array(DocumentDefinitionSchema),
     cameraTimerExperiment: ExperimentSchema.optional(),
     deskReconstruction: ExperimentSchema.optional(),
+    filmComparison: z
+      .object({
+        documentId: idSchema,
+        resultClueId: idSchema,
+      })
+      .optional(),
     timelinePuzzle: TimelinePuzzleSchema.optional(),
     deductions: z.array(DeductionRuleSchema),
     finalDeduction: FinalDeductionSchema,
@@ -340,6 +346,23 @@ export const CaseDefinitionSchema = z
           code: 'custom',
           message: '实验结果必须引用同一物证的实验线索',
           path: [key, 'resultClueId'],
+        })
+      }
+    }
+
+    const film = caseDefinition.filmComparison
+    if (film) {
+      if (!caseDefinition.documents.some(({ id }) => id === film.documentId)) {
+        addUnknownReference(context, ['filmComparison', 'documentId'])
+      }
+      const result = caseDefinition.clues.find(
+        ({ id }) => id === film.resultClueId,
+      )
+      if (result?.kind !== 'document' || !result.methodKey) {
+        context.addIssue({
+          code: 'custom',
+          message: '底片比对结果必须引用含调查方式的文档线索',
+          path: ['filmComparison', 'resultClueId'],
         })
       }
     }

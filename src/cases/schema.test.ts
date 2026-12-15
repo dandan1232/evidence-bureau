@@ -19,6 +19,20 @@ describe('CaseDefinitionSchema', () => {
     expect(CaseDefinitionSchema.safeParse(invalidCase).success).toBe(false)
   })
 
+  it('拒绝引用错误档案或结果的底片比对', () => {
+    for (const invalid of [
+      { documentId: 'missing-document' },
+      { resultClueId: caseJson.deskReconstruction.resultClueId },
+    ]) {
+      expect(
+        CaseDefinitionSchema.safeParse({
+          ...caseJson,
+          filmComparison: { ...caseJson.filmComparison, ...invalid },
+        }).success,
+      ).toBe(false)
+    }
+  })
+
   it('复原结果必须属于同一件物证，且两条前置观察不能重复', () => {
     const experiment = caseJson.deskReconstruction
     for (const invalid of [

@@ -38,6 +38,7 @@ import {
 import { canEnableAuthoringMode } from '../authoring/authoring-gate'
 import { DeductionBoard } from '../deduction-board/DeductionBoard'
 import { CameraTimerExperiment } from '../experiments/CameraTimerExperiment'
+import { FilmComparison } from '../film/FilmComparison'
 import { HintPanel } from '../hints/HintPanel'
 import { CaseMaterials } from '../materials/CaseMaterials'
 import { DeskReconstruction } from '../reconstruction/DeskReconstruction'
@@ -61,6 +62,8 @@ type WorkbenchSection =
   | 'deduction'
   | 'experiment'
   | 'reconstruction'
+  | 'film'
+  | 'film-reconstruction'
   | 'hints'
 
 export function InvestigationWorkbench({
@@ -136,6 +139,9 @@ export function InvestigationWorkbench({
   )
   const cameraExperiment = caseDefinition.cameraTimerExperiment
   const reconstruction = caseDefinition.deskReconstruction
+  const film = caseDefinition.filmComparison
+  const viewingFilm =
+    activeSection === 'film' || activeSection === 'film-reconstruction'
   const activeExperiment =
     activeSection === 'experiment'
       ? cameraExperiment
@@ -145,9 +151,15 @@ export function InvestigationWorkbench({
   const experimentUnlocked =
     activeExperiment?.requiredClueIds.every((id) => discoveredSet.has(id)) ??
     false
-  const focusExperiment = useCallback((element: HTMLDivElement | null) => {
-    element?.focus()
-  }, [])
+  const resultClueId = viewingFilm
+    ? film?.resultClueId
+    : activeExperiment?.resultClueId
+  const focusExperiment = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element) focusWorkbenchTarget(element)
+    },
+    [focusWorkbenchTarget],
+  )
   const guidedHotspot = guided
     ? currentEvidence?.hotspots.find(
         ({ id, clueId }) =>
@@ -821,8 +833,42 @@ export function InvestigationWorkbench({
         className={styles.archiveWorkspace}
         hidden={activeSection !== 'materials'}
       >
-        <CaseMaterials bundle={bundle} focusTimeline={focusWorkbenchTarget} />
+        <CaseMaterials
+          bundle={bundle}
+          focusTimeline={focusWorkbenchTarget}
+          onOpenFilm={() => setActiveSection('film')}
+        />
       </div>
+
+      {viewingFilm && film && (
+        <div
+          className={styles.archiveWorkspace}
+          hidden={activeSection !== 'film'}
+          ref={activeSection === 'film' ? focusExperiment : undefined}
+          tabIndex={-1}
+        >
+          <FilmComparison
+            recorded={discoveredSet.has(film.resultClueId)}
+            onRecreate={() => setActiveSection('film-reconstruction')}
+          />
+        </div>
+      )}
+
+      {activeSection === 'film-reconstruction' && film && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <DeskReconstruction
+            text={text}
+            film
+            unlocked
+            recorded={discoveredSet.has(film.resultClueId)}
+            onRecord={() => discoverClue(film.resultClueId)}
+          />
+        </div>
+      )}
 
       {activeExperiment ? (
         <div
@@ -898,22 +944,33 @@ export function InvestigationWorkbench({
                   : 'ui.archiveLocalOnly',
           )}
         </span>
-        {activeExperiment && discoveredSet.has(activeExperiment.resultClueId) ? (
+        {resultClueId && discoveredSet.has(resultClueId) ? (
           <button
             type="button"
             onClick={() => {
-              setArchiveFocusClueId(activeExperiment.resultClueId)
+              setArchiveFocusClueId(resultClueId)
               setActiveSection('archive')
             }}
           >
             <Archive aria-hidden="true" size={16} />
-            {text('ui.viewExperimentInArchive')}
+            {text(viewingFilm ? 'film.view' : 'ui.viewExperimentInArchive')}
           </button>
         ) : null}
-        <button type="button" onClick={() => setActiveSection('evidence')}>
-          <ScanLine aria-hidden="true" size={16} />
-          {text('ui.continueExamining')}
-        </button>
+        {activeSection === 'film-reconstruction' ? (
+          <button type="button" onClick={() => setActiveSection('film')}>
+            {text('film.back')}
+          </button>
+        ) : activeSection === 'film' ? (
+          <button type="button" onClick={() => setActiveSection('materials')}>
+            <BookOpenText aria-hidden="true" size={16} />
+            {text('ui.navMaterials')}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setActiveSection('evidence')}>
+            <ScanLine aria-hidden="true" size={16} />
+            {text('ui.continueExamining')}
+          </button>
+        )}
       </footer>
     </main>
   )

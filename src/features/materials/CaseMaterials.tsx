@@ -1,4 +1,4 @@
-import { ArrowDown, BookOpenText, FileText, Quote } from 'lucide-react'
+import { ArrowDown, BookOpenText, FileText, Film, Quote } from 'lucide-react'
 import { useRef } from 'react'
 
 import { translate } from '../../cases/localization'
@@ -9,9 +9,14 @@ import styles from './CaseMaterials.module.css'
 type CaseMaterialsProps = {
   bundle: CaseBundle
   focusTimeline: (target: HTMLElement) => void
+  onOpenFilm: () => void
 }
 
-export function CaseMaterials({ bundle, focusTimeline }: CaseMaterialsProps) {
+export function CaseMaterials({
+  bundle,
+  focusTimeline,
+  onOpenFilm,
+}: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
   const { timelinePuzzle } = caseDefinition
   const timelineRef = useRef<HTMLElement>(null)
@@ -48,6 +53,12 @@ export function CaseMaterials({ bundle, focusTimeline }: CaseMaterialsProps) {
               <ArrowDown size={16} aria-hidden="true" />
             </button>
           ) : null}
+          {caseDefinition.filmComparison && (
+            <button type="button" onClick={onOpenFilm}>
+              {text('film.open')}
+              <Film size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </header>
 

@@ -80,6 +80,13 @@ export function ClueArchive({
               ({ id }) => id === hotspot?.requiredTool,
             )
             const isTimeline = clue.kind === 'timeline'
+            const filmDocument =
+              clue.id === caseDefinition.filmComparison?.resultClueId
+                ? caseDefinition.documents.find(
+                    ({ id }) =>
+                      id === caseDefinition.filmComparison?.documentId,
+                  )
+                : undefined
             const isExperiment = clue.kind === 'experiment'
             const isFocusTarget = clue.id === targetClueId
             return (
@@ -91,11 +98,13 @@ export function ClueArchive({
                 <article>
                   <p>
                     {text(
-                      isTimeline
-                        ? 'ui.timelineRecord'
-                        : isExperiment
-                          ? 'ui.experimentRecord'
-                          : 'ui.observationRecord',
+                      filmDocument
+                        ? 'film.record'
+                        : isTimeline
+                          ? 'ui.timelineRecord'
+                          : isExperiment
+                            ? 'ui.experimentRecord'
+                            : 'ui.observationRecord',
                     )}
                   </p>
                   <h2
@@ -106,14 +115,18 @@ export function ClueArchive({
                   </h2>
                   <span className={styles.source}>
                     {text(
-                      isTimeline ? 'ui.sourceMaterials' : 'ui.sourceEvidence',
+                      isTimeline || filmDocument
+                        ? 'ui.sourceMaterials'
+                        : 'ui.sourceEvidence',
                     )}{' '}
                     ·{' '}
-                    {isTimeline
-                      ? text('ui.materialsTitle')
-                      : evidence
-                        ? text(evidence.titleKey)
-                        : text('ui.unknownSource')}
+                    {filmDocument
+                      ? text(filmDocument.titleKey)
+                      : isTimeline
+                        ? text('ui.materialsTitle')
+                        : evidence
+                          ? text(evidence.titleKey)
+                          : text('ui.unknownSource')}
                   </span>
                   <p className={styles.description}>
                     {text(clue.descriptionKey)}
@@ -123,7 +136,7 @@ export function ClueArchive({
                       {text('ui.investigationMethod')} ·{' '}
                       {isTimeline
                         ? text('ui.timelineMethod')
-                        : isExperiment
+                        : isExperiment || filmDocument
                           ? text(clue.methodKey ?? 'ui.experimentMethod')
                           : (discoveryTool?.name ?? text('ui.unknownSource'))}
                     </span>

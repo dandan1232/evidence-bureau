@@ -376,6 +376,13 @@
       "descriptionKey": "clue.key-profile-mismatch.description"
     },
     {
+      "id": "film-position-result",
+      "kind": "document",
+      "methodKey": "film.method",
+      "titleKey": "clue.film-position.title",
+      "descriptionKey": "clue.film-position.description"
+    },
+    {
       "id": "timeline-resident-sighting",
       "kind": "timeline",
       "titleKey": "clue.timeline-resident-sighting.title",
@@ -455,6 +462,10 @@
       "camera-timer-spring-tension"
     ],
     "resultClueId": "camera-timer-experiment-result"
+  },
+  "filmComparison": {
+    "documentId": "document-film-register",
+    "resultClueId": "film-position-result"
   },
   "timelinePuzzle": {
     "items": [
