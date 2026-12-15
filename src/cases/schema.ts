@@ -277,6 +277,30 @@ export const CaseDefinitionSchema = z
     hints: z.array(HintDefinitionSchema),
     rating: RatingDefinitionSchema,
     ending: z.object({
+      replay: z
+        .object({
+          videoUrl: z.string().startsWith('/cases/'),
+          posterUrl: z.string().startsWith('/cases/'),
+          captionsUrl: z.string().startsWith('/cases/'),
+          chapters: z
+            .array(
+              z.object({
+                start: z.number().int().nonnegative(),
+                titleKey: localizationKeySchema,
+              }),
+            )
+            .min(1)
+            .refine(
+              (chapters) =>
+                chapters.every(({ start }, index) =>
+                  index === 0
+                    ? start === 0
+                    : start > chapters[index - 1]!.start,
+                ),
+              '回放章节必须从零秒开始，按播放顺序排列',
+            ),
+        })
+        .optional(),
       titleKey: localizationKeySchema,
       summaryKey: localizationKeySchema,
       epilogueKey: localizationKeySchema,

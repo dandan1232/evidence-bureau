@@ -1,4 +1,5 @@
-import { CheckCircle2, FileBadge2, LockKeyhole } from 'lucide-react'
+import { CheckCircle2, FileBadge2, LockKeyhole, Play } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { translate } from '../../cases/localization'
@@ -103,11 +104,14 @@ export function CaseDebrief({ bundle }: CaseDebriefProps) {
             <span>01</span>
             <h2>{text('ui.reconstruction')}</h2>
           </div>
-          <ol>
-            <li>{text('ui.reconstructionDesk')}</li>
-            <li>{text('ui.reconstructionKey')}</li>
-            <li>{text('ui.reconstructionCamera')}</li>
-          </ol>
+          <div>
+            {caseDefinition.ending.replay && <CaseReplay bundle={bundle} />}
+            <ol>
+              <li>{text('ui.reconstructionDesk')}</li>
+              <li>{text('ui.reconstructionKey')}</li>
+              <li>{text('ui.reconstructionCamera')}</li>
+            </ol>
+          </div>
           <p>{text(caseDefinition.ending.epilogueKey)}</p>
         </section>
 
@@ -143,5 +147,75 @@ export function CaseDebrief({ bundle }: CaseDebriefProps) {
         </footer>
       </article>
     </main>
+  )
+}
+
+function CaseReplay({ bundle }: CaseDebriefProps) {
+  const { caseDefinition, messages, locale } = bundle
+  const replay = caseDefinition.ending.replay
+  const text = (key: string) => translate(messages, key)
+  const video = useRef<HTMLVideoElement>(null)
+  const [failed, setFailed] = useState(false)
+  const [needsPlay, setNeedsPlay] = useState(false)
+  const [current, setCurrent] = useState<number>()
+
+  if (!replay) return null
+  if (failed) return <p role="status">{text('replay.failed')}</p>
+
+  function jumpTo(start: number) {
+    const player = video.current
+    if (!player) return
+    player.currentTime = start
+    void player.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setNeedsPlay(true)
+    })
+  }
+
+  return (
+    <div className={styles.replay}>
+      <video
+        ref={video}
+        aria-label={text('replay.title')}
+        controls
+        playsInline
+        preload="none"
+        poster={replay.posterUrl}
+        src={replay.videoUrl}
+        onError={() => setFailed(true)}
+        onPlaying={() => setNeedsPlay(false)}
+        onTimeUpdate={(event) => {
+          const time = event.currentTarget.currentTime
+          setCurrent(
+            replay.chapters.filter(({ start }) => start <= time).length - 1,
+          )
+        }}
+      >
+        <track
+          kind="captions"
+          srcLang={locale}
+          label={text('replay.captions')}
+          src={replay.captionsUrl}
+        />
+      </video>
+      <div role="group" aria-label={text('replay.chapters')}>
+        {replay.chapters.map(({ start, titleKey }, index) => (
+          <button
+            key={titleKey}
+            type="button"
+            onClick={() => jumpTo(start)}
+            aria-current={index === current ? 'true' : undefined}
+          >
+            <Play size={14} aria-hidden="true" />
+            <span>
+              {String(Math.floor(start / 60)).padStart(2, '0')}:
+              {String(start % 60).padStart(2, '0')}
+            </span>
+            {text(titleKey)}
+          </button>
+        ))}
+      </div>
+      {needsPlay && <p role="status">{text('replay.paused')}</p>}
+    </div>
   )
 }

@@ -608,6 +608,16 @@
     }
   },
   "ending": {
+    "replay": {
+      "videoUrl": "/cases/vanished-tenant/media/reconstruction.mp4",
+      "posterUrl": "/cases/vanished-tenant/media/reconstruction.webp",
+      "captionsUrl": "/cases/vanished-tenant/media/reconstruction.zh-CN.vtt",
+      "chapters": [
+        { "start": 0, "titleKey": "replay.desk" },
+        { "start": 8, "titleKey": "replay.key" },
+        { "start": 14, "titleKey": "replay.camera" }
+      ]
+    },
     "titleKey": "ending.title",
     "summaryKey": "ending.summary",
     "epilogueKey": "ending.epilogue",

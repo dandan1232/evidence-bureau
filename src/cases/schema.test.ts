@@ -19,6 +19,32 @@ describe('CaseDefinitionSchema', () => {
     expect(CaseDefinitionSchema.safeParse(invalidCase).success).toBe(false)
   })
 
+  it('回放可省略，若提供则章节须从零开始且不能倒序', () => {
+    const ending = caseJson.ending
+    expect(
+      CaseDefinitionSchema.safeParse({
+        ...caseJson,
+        ending: { ...ending, replay: undefined },
+      }).success,
+    ).toBe(true)
+    for (const starts of [
+      [1, 8, 14],
+      [0, 14, 8],
+      [0, 8, 8],
+    ]) {
+      const chapters = starts.map((start) => ({
+        start,
+        titleKey: 'replay.desk',
+      }))
+      expect(
+        CaseDefinitionSchema.safeParse({
+          ...caseJson,
+          ending: { ...ending, replay: { ...ending.replay, chapters } },
+        }).success,
+      ).toBe(false)
+    }
+  })
+
   it('拒绝引用错误档案或结果的底片比对', () => {
     for (const invalid of [
       { documentId: 'missing-document' },
