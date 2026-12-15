@@ -389,6 +389,13 @@
       "descriptionKey": "clue.film-position.description"
     },
     {
+      "id": "corridor-review-result",
+      "kind": "document",
+      "methodKey": "corridor.method",
+      "titleKey": "clue.corridor-review.title",
+      "descriptionKey": "clue.corridor-review.description"
+    },
+    {
       "id": "timeline-resident-sighting",
       "kind": "timeline",
       "titleKey": "clue.timeline-resident-sighting.title",
@@ -472,6 +479,12 @@
   "filmComparison": {
     "documentId": "document-film-register",
     "resultClueId": "film-position-result"
+  },
+  "corridorReview": {
+    "documentId": "document-corridor-timeline",
+    "resultClueId": "corridor-review-result",
+    "hallwayUrl": "/cases/vanished-tenant/media/corridor-a.mp4",
+    "doorwayUrl": "/cases/vanished-tenant/media/corridor-b.mp4"
   },
   "timelinePuzzle": {
     "items": [

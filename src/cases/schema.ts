@@ -245,6 +245,11 @@ export const FinalDeductionSchema = DeductionRuleSchema.extend({
   requiredNodes: z.array(idSchema).min(3),
 })
 
+const MediaReviewSchema = z.object({
+  documentId: idSchema,
+  resultClueId: idSchema,
+})
+
 const ExperimentSchema = z.object({
   evidenceId: idSchema,
   requiredClueIds: z.tuple([idSchema, idSchema]),
@@ -276,12 +281,11 @@ export const CaseDefinitionSchema = z
     documents: z.array(DocumentDefinitionSchema),
     cameraTimerExperiment: ExperimentSchema.optional(),
     deskReconstruction: ExperimentSchema.optional(),
-    filmComparison: z
-      .object({
-        documentId: idSchema,
-        resultClueId: idSchema,
-      })
-      .optional(),
+    filmComparison: MediaReviewSchema.optional(),
+    corridorReview: MediaReviewSchema.extend({
+      hallwayUrl: z.string().startsWith('/cases/'),
+      doorwayUrl: z.string().startsWith('/cases/'),
+    }).optional(),
     timelinePuzzle: TimelinePuzzleSchema.optional(),
     deductions: z.array(DeductionRuleSchema),
     finalDeduction: FinalDeductionSchema,
@@ -385,19 +389,22 @@ export const CaseDefinitionSchema = z
       }
     }
 
-    const film = caseDefinition.filmComparison
-    if (film) {
-      if (!caseDefinition.documents.some(({ id }) => id === film.documentId)) {
-        addUnknownReference(context, ['filmComparison', 'documentId'])
+    for (const key of ['filmComparison', 'corridorReview'] as const) {
+      const review = caseDefinition[key]
+      if (!review) continue
+      if (
+        !caseDefinition.documents.some(({ id }) => id === review.documentId)
+      ) {
+        addUnknownReference(context, [key, 'documentId'])
       }
       const result = caseDefinition.clues.find(
-        ({ id }) => id === film.resultClueId,
+        ({ id }) => id === review.resultClueId,
       )
       if (result?.kind !== 'document' || !result.methodKey) {
         context.addIssue({
           code: 'custom',
-          message: '底片比对结果必须引用含调查方式的文档线索',
-          path: ['filmComparison', 'resultClueId'],
+          message: '影像记录必须引用含调查方式的文档线索',
+          path: [key, 'resultClueId'],
         })
       }
     }

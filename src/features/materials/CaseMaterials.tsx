@@ -1,4 +1,11 @@
-import { ArrowDown, BookOpenText, FileText, Film, Quote } from 'lucide-react'
+import {
+  ArrowDown,
+  BookOpenText,
+  Cctv,
+  FileText,
+  Film,
+  Quote,
+} from 'lucide-react'
 import { useRef } from 'react'
 
 import { translate } from '../../cases/localization'
@@ -10,12 +17,14 @@ type CaseMaterialsProps = {
   bundle: CaseBundle
   focusTimeline: (target: HTMLElement) => void
   onOpenFilm: () => void
+  onOpenFootage: () => void
 }
 
 export function CaseMaterials({
   bundle,
   focusTimeline,
   onOpenFilm,
+  onOpenFootage,
 }: CaseMaterialsProps) {
   const { caseDefinition, messages } = bundle
   const { timelinePuzzle } = caseDefinition
@@ -57,6 +66,12 @@ export function CaseMaterials({
             <button type="button" onClick={onOpenFilm}>
               {text('film.open')}
               <Film size={16} aria-hidden="true" />
+            </button>
+          )}
+          {caseDefinition.corridorReview && (
+            <button type="button" onClick={onOpenFootage}>
+              {text('corridor.open')}
+              <Cctv size={16} aria-hidden="true" />
             </button>
           )}
         </div>

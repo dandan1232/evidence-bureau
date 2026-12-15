@@ -80,13 +80,13 @@ export function ClueArchive({
               ({ id }) => id === hotspot?.requiredTool,
             )
             const isTimeline = clue.kind === 'timeline'
-            const filmDocument =
-              clue.id === caseDefinition.filmComparison?.resultClueId
-                ? caseDefinition.documents.find(
-                    ({ id }) =>
-                      id === caseDefinition.filmComparison?.documentId,
-                  )
-                : undefined
+            const review = [
+              caseDefinition.filmComparison,
+              caseDefinition.corridorReview,
+            ].find((entry) => entry?.resultClueId === clue.id)
+            const sourceDocument = caseDefinition.documents.find(
+              ({ id }) => id === review?.documentId,
+            )
             const isExperiment = clue.kind === 'experiment'
             const isFocusTarget = clue.id === targetClueId
             return (
@@ -98,7 +98,7 @@ export function ClueArchive({
                 <article>
                   <p>
                     {text(
-                      filmDocument
+                      sourceDocument
                         ? 'film.record'
                         : isTimeline
                           ? 'ui.timelineRecord'
@@ -115,13 +115,13 @@ export function ClueArchive({
                   </h2>
                   <span className={styles.source}>
                     {text(
-                      isTimeline || filmDocument
+                      isTimeline || sourceDocument
                         ? 'ui.sourceMaterials'
                         : 'ui.sourceEvidence',
                     )}{' '}
                     ·{' '}
-                    {filmDocument
-                      ? text(filmDocument.titleKey)
+                    {sourceDocument
+                      ? text(sourceDocument.titleKey)
                       : isTimeline
                         ? text('ui.materialsTitle')
                         : evidence
@@ -136,7 +136,7 @@ export function ClueArchive({
                       {text('ui.investigationMethod')} ·{' '}
                       {isTimeline
                         ? text('ui.timelineMethod')
-                        : isExperiment || filmDocument
+                        : isExperiment || sourceDocument
                           ? text(clue.methodKey ?? 'ui.experimentMethod')
                           : (discoveryTool?.name ?? text('ui.unknownSource'))}
                     </span>

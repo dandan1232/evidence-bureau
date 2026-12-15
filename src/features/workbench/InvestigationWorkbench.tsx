@@ -41,6 +41,7 @@ import { DeductionBoard } from '../deduction-board/DeductionBoard'
 import { CameraTeardown } from '../experiments/CameraTeardown'
 import { CameraTimerExperiment } from '../experiments/CameraTimerExperiment'
 import { FilmComparison } from '../film/FilmComparison'
+import { CorridorReview } from '../footage/CorridorReview'
 import { HintPanel } from '../hints/HintPanel'
 import { CaseMaterials } from '../materials/CaseMaterials'
 import { DeskReconstruction } from '../reconstruction/DeskReconstruction'
@@ -67,6 +68,7 @@ type WorkbenchSection =
   | 'reconstruction'
   | 'film'
   | 'film-reconstruction'
+  | 'footage'
   | 'hints'
 
 export function InvestigationWorkbench({
@@ -143,6 +145,7 @@ export function InvestigationWorkbench({
   const cameraExperiment = caseDefinition.cameraTimerExperiment
   const reconstruction = caseDefinition.deskReconstruction
   const film = caseDefinition.filmComparison
+  const footage = caseDefinition.corridorReview
   const viewingFilm =
     activeSection === 'film' || activeSection === 'film-reconstruction'
   const activeExperiment =
@@ -156,7 +159,9 @@ export function InvestigationWorkbench({
     false
   const resultClueId = viewingFilm
     ? film?.resultClueId
-    : activeExperiment?.resultClueId
+    : activeSection === 'footage'
+      ? footage?.resultClueId
+      : activeExperiment?.resultClueId
   const focusExperiment = useCallback(
     (element: HTMLDivElement | null) => {
       if (element) focusWorkbenchTarget(element)
@@ -863,8 +868,23 @@ export function InvestigationWorkbench({
           bundle={bundle}
           focusTimeline={focusWorkbenchTarget}
           onOpenFilm={() => setActiveSection('film')}
+          onOpenFootage={() => setActiveSection('footage')}
         />
       </div>
+
+      {activeSection === 'footage' && footage && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <CorridorReview
+            footage={footage}
+            recorded={discoveredSet.has(footage.resultClueId)}
+            onRecord={() => discoverClue(footage.resultClueId)}
+          />
+        </div>
+      )}
 
       {viewingFilm && film && (
         <div
@@ -989,14 +1009,20 @@ export function InvestigationWorkbench({
             }}
           >
             <Archive aria-hidden="true" size={16} />
-            {text(viewingFilm ? 'film.view' : 'ui.viewExperimentInArchive')}
+            {text(
+              viewingFilm
+                ? 'film.view'
+                : activeSection === 'footage'
+                  ? 'corridor.view'
+                  : 'ui.viewExperimentInArchive',
+            )}
           </button>
         ) : null}
         {activeSection === 'film-reconstruction' ? (
           <button type="button" onClick={() => setActiveSection('film')}>
             {text('film.back')}
           </button>
-        ) : activeSection === 'film' ? (
+        ) : activeSection === 'film' || activeSection === 'footage' ? (
           <button type="button" onClick={() => setActiveSection('materials')}>
             <BookOpenText aria-hidden="true" size={16} />
             {text('ui.navMaterials')}
