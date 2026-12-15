@@ -333,6 +333,14 @@
       "descriptionKey": "clue.camera-timer-spring.description"
     },
     {
+      "id": "desk-reconstruction-result",
+      "kind": "experiment",
+      "evidenceId": "moved-desk",
+      "methodKey": "scene.method",
+      "titleKey": "clue.desk-reconstruction.title",
+      "descriptionKey": "clue.desk-reconstruction.description"
+    },
+    {
       "id": "camera-timer-experiment-result",
       "kind": "experiment",
       "evidenceId": "damaged-camera",
@@ -435,6 +443,11 @@
       "contentKey": "document.film-register.content"
     }
   ],
+  "deskReconstruction": {
+    "evidenceId": "moved-desk",
+    "requiredClueIds": ["desk-leg-fresh-scrape", "desk-access-clearance"],
+    "resultClueId": "desk-reconstruction-result"
+  },
   "cameraTimerExperiment": {
     "evidenceId": "damaged-camera",
     "requiredClueIds": [

@@ -1,0 +1,141 @@
+.workspace {
+  display: grid;
+  grid-template-rows: auto minmax(19rem, 1fr) auto;
+  width: min(100%, 78rem);
+  height: 100%;
+  margin-inline: auto;
+  overflow: auto;
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace header,
+.actions,
+.data {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.workspace header,
+.controls,
+.workspace > p {
+  padding: 0.85rem clamp(1rem, 3vw, 2rem);
+}
+
+.workspace header {
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-small);
+  color: var(--color-success);
+}
+
+.workspace h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  color: var(--color-text-strong);
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--color-background);
+}
+
+.stage > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.controls {
+  border-top: 1px solid var(--color-border);
+}
+
+.controls p {
+  margin: 0.6rem 0;
+}
+
+.controls small,
+.data,
+.slider {
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  padding: 0.45rem 0.9rem;
+  min-height: 2.75rem;
+  color: var(--color-text-strong);
+  background: var(--color-background);
+  cursor: pointer;
+}
+
+.data button {
+  min-height: 2.25rem;
+  padding-block: 0.25rem;
+}
+
+.controls [aria-pressed='true'] {
+  font-weight: 600;
+  background: var(--color-border);
+}
+
+.controls .capture {
+  color: white;
+  border-color: var(--color-primary);
+  background: var(--color-primary-strong);
+}
+
+.controls button:hover {
+  border-color: var(--color-text-strong);
+}
+
+.slider {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem 0.5rem;
+  grid-template-columns: auto 1fr;
+}
+
+.slider span {
+  color: var(--color-text-strong);
+}
+
+.slider input {
+  width: 100%;
+  margin: 0;
+  grid-column: 1 / -1;
+  accent-color: var(--color-primary-light);
+  cursor: ew-resize;
+}
+
+.controls .result {
+  font-size: var(--text-small);
+  color: var(--color-warning);
+  margin-bottom: 0.15rem;
+}
+
+@media (max-width: 49.99rem) {
+  .workspace {
+    height: auto;
+    grid-template-rows: auto clamp(18rem, 65vw, 29rem) auto;
+  }
+  .slider {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .slider input {
+    height: 2rem;
+  }
+}

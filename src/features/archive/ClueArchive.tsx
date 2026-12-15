@@ -124,7 +124,7 @@ export function ClueArchive({
                       {isTimeline
                         ? text('ui.timelineMethod')
                         : isExperiment
-                          ? text('ui.experimentMethod')
+                          ? text(clue.methodKey ?? 'ui.experimentMethod')
                           : (discoveryTool?.name ?? text('ui.unknownSource'))}
                     </span>
                     <span>{text('ui.recordVerified')}</span>

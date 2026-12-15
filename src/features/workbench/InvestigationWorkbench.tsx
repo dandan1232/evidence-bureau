@@ -1,6 +1,7 @@
 import {
   Archive,
   BookOpenText,
+  Box,
   CheckCircle2,
   ChevronLeft,
   CircleHelp,
@@ -39,6 +40,7 @@ import { DeductionBoard } from '../deduction-board/DeductionBoard'
 import { CameraTimerExperiment } from '../experiments/CameraTimerExperiment'
 import { HintPanel } from '../hints/HintPanel'
 import { CaseMaterials } from '../materials/CaseMaterials'
+import { DeskReconstruction } from '../reconstruction/DeskReconstruction'
 import {
   EvidenceViewport,
   type CameraObservation,
@@ -53,7 +55,13 @@ type InvestigationWorkbenchProps = {
 
 const initialCommand: ViewCommand = { sequence: 0, type: 'reset' }
 type WorkbenchSection =
-  'evidence' | 'archive' | 'materials' | 'deduction' | 'experiment' | 'hints'
+  | 'evidence'
+  | 'archive'
+  | 'materials'
+  | 'deduction'
+  | 'experiment'
+  | 'reconstruction'
+  | 'hints'
 
 export function InvestigationWorkbench({
   bundle,
@@ -127,8 +135,15 @@ export function InvestigationWorkbench({
     [discoveredClueIds],
   )
   const cameraExperiment = caseDefinition.cameraTimerExperiment
+  const reconstruction = caseDefinition.deskReconstruction
+  const activeExperiment =
+    activeSection === 'experiment'
+      ? cameraExperiment
+      : activeSection === 'reconstruction'
+        ? reconstruction
+        : undefined
   const experimentUnlocked =
-    cameraExperiment?.requiredClueIds.every((id) => discoveredSet.has(id)) ??
+    activeExperiment?.requiredClueIds.every((id) => discoveredSet.has(id)) ??
     false
   const focusExperiment = useCallback((element: HTMLDivElement | null) => {
     element?.focus()
@@ -306,6 +321,7 @@ export function InvestigationWorkbench({
   }
 
   useEffect(() => {
+    if (activeSection !== 'evidence') return
     const handleShortcut = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const tool = investigationTools.find(
@@ -316,7 +332,7 @@ export function InvestigationWorkbench({
 
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
-  }, [changeTool])
+  }, [activeSection, changeTool])
 
   useEffect(() => {
     if (guided || (!isObserving && !autoObserving) || !activeHotspot) {
@@ -725,6 +741,17 @@ export function InvestigationWorkbench({
             )}
           </section>
 
+          {reconstruction?.evidenceId === currentEvidence.id ? (
+            <button
+              className={styles.experimentEntry}
+              type="button"
+              onClick={() => setActiveSection('reconstruction')}
+            >
+              <Box size={18} aria-hidden="true" />
+              {text('ui.openReconstruction')}
+            </button>
+          ) : null}
+
           {cameraExperiment?.evidenceId === currentEvidence.id ? (
             <button
               className={styles.experimentEntry}
@@ -797,20 +824,29 @@ export function InvestigationWorkbench({
         <CaseMaterials bundle={bundle} focusTimeline={focusWorkbenchTarget} />
       </div>
 
-      {activeSection === 'experiment' && cameraExperiment ? (
+      {activeExperiment ? (
         <div
           className={styles.archiveWorkspace}
           ref={focusExperiment}
           tabIndex={-1}
         >
-          <CameraTimerExperiment
-            unlocked={experimentUnlocked}
-            recorded={discoveredSet.has(cameraExperiment.resultClueId)}
-            onRecord={() => {
-              if (experimentUnlocked)
-                discoverClue(cameraExperiment.resultClueId)
-            }}
-          />
+          {activeSection === 'reconstruction' ? (
+            <DeskReconstruction
+              text={text}
+              unlocked={experimentUnlocked}
+              recorded={discoveredSet.has(activeExperiment.resultClueId)}
+              onRecord={() => discoverClue(activeExperiment.resultClueId)}
+            />
+          ) : (
+            <CameraTimerExperiment
+              unlocked={experimentUnlocked}
+              recorded={discoveredSet.has(activeExperiment.resultClueId)}
+              onRecord={() => {
+                if (experimentUnlocked)
+                  discoverClue(activeExperiment.resultClueId)
+              }}
+            />
+          )}
         </div>
       ) : null}
 
@@ -862,13 +898,11 @@ export function InvestigationWorkbench({
                   : 'ui.archiveLocalOnly',
           )}
         </span>
-        {activeSection === 'experiment' &&
-        cameraExperiment &&
-        discoveredSet.has(cameraExperiment.resultClueId) ? (
+        {activeExperiment && discoveredSet.has(activeExperiment.resultClueId) ? (
           <button
             type="button"
             onClick={() => {
-              setArchiveFocusClueId(cameraExperiment.resultClueId)
+              setArchiveFocusClueId(activeExperiment.resultClueId)
               setActiveSection('archive')
             }}
           >

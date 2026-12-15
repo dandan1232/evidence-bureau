@@ -129,6 +129,7 @@ export const ClueDefinitionSchema = z.object({
     'conclusion',
   ]),
   evidenceId: idSchema.optional(),
+  methodKey: localizationKeySchema.optional(),
   titleKey: localizationKeySchema,
   descriptionKey: localizationKeySchema,
 })
@@ -233,6 +234,12 @@ export const FinalDeductionSchema = DeductionRuleSchema.extend({
   requiredNodes: z.array(idSchema).min(3),
 })
 
+const ExperimentSchema = z.object({
+  evidenceId: idSchema,
+  requiredClueIds: z.tuple([idSchema, idSchema]),
+  resultClueId: idSchema,
+})
+
 export const CaseDefinitionSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -256,13 +263,8 @@ export const CaseDefinitionSchema = z
     clues: z.array(ClueDefinitionSchema),
     statements: z.array(StatementDefinitionSchema),
     documents: z.array(DocumentDefinitionSchema),
-    cameraTimerExperiment: z
-      .object({
-        evidenceId: idSchema,
-        requiredClueIds: z.tuple([idSchema, idSchema]),
-        resultClueId: idSchema,
-      })
-      .optional(),
+    cameraTimerExperiment: ExperimentSchema.optional(),
+    deskReconstruction: ExperimentSchema.optional(),
     timelinePuzzle: TimelinePuzzleSchema.optional(),
     deductions: z.array(DeductionRuleSchema),
     finalDeduction: FinalDeductionSchema,
@@ -302,13 +304,17 @@ export const CaseDefinitionSchema = z
       }
     })
 
-    const experiment = caseDefinition.cameraTimerExperiment
-    if (experiment) {
+    for (const key of [
+      'cameraTimerExperiment',
+      'deskReconstruction',
+    ] as const) {
+      const experiment = caseDefinition[key]
+      if (!experiment) continue
       const evidence = caseDefinition.evidence.find(
         ({ id }) => id === experiment.evidenceId,
       )
       if (!evidence) {
-        addUnknownReference(context, ['cameraTimerExperiment', 'evidenceId'])
+        addUnknownReference(context, [key, 'evidenceId'])
       }
       if (
         new Set(experiment.requiredClueIds).size !== 2 ||
@@ -320,7 +326,7 @@ export const CaseDefinitionSchema = z
         context.addIssue({
           code: 'custom',
           message: '实验需要两条不同的物证热点线索',
-          path: ['cameraTimerExperiment', 'requiredClueIds'],
+          path: [key, 'requiredClueIds'],
         })
       }
       const result = caseDefinition.clues.find(
@@ -333,7 +339,7 @@ export const CaseDefinitionSchema = z
         context.addIssue({
           code: 'custom',
           message: '实验结果必须引用同一物证的实验线索',
-          path: ['cameraTimerExperiment', 'resultClueId'],
+          path: [key, 'resultClueId'],
         })
       }
     }

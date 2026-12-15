@@ -19,6 +19,20 @@ describe('CaseDefinitionSchema', () => {
     expect(CaseDefinitionSchema.safeParse(invalidCase).success).toBe(false)
   })
 
+  it('复原结果必须属于同一件物证，且两条前置观察不能重复', () => {
+    const experiment = caseJson.deskReconstruction
+    for (const invalid of [
+      { resultClueId: caseJson.cameraTimerExperiment.resultClueId },
+      { requiredClueIds: Array(2).fill(experiment.requiredClueIds[0]) },
+    ]) {
+      const result = CaseDefinitionSchema.safeParse({
+        ...caseJson,
+        deskReconstruction: { ...experiment, ...invalid },
+      })
+      expect(result.success).toBe(false)
+    }
+  })
+
   it('拒绝缺少必要字段的物证', () => {
     const firstEvidence = caseJson.evidence.at(0)
     if (!firstEvidence) throw new Error('测试案件缺少物证')
