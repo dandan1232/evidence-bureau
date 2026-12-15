@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   CircleHelp,
+  DoorOpen,
   FileText,
   Lightbulb,
   Minus,
@@ -16,6 +17,8 @@ import {
   Wrench,
 } from 'lucide-react'
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -57,9 +60,13 @@ type InvestigationWorkbenchProps = {
   bundle: CaseBundle
 }
 
+const FieldRoom = lazy(async () => ({
+  default: (await import('../room/FieldRoom')).FieldRoom,
+}))
 const initialCommand: ViewCommand = { sequence: 0, type: 'reset' }
 type WorkbenchSection =
   | 'evidence'
+  | 'room'
   | 'archive'
   | 'materials'
   | 'deduction'
@@ -470,6 +477,19 @@ export function InvestigationWorkbench({
             <ScanLine aria-hidden="true" size={17} />
             <span>{text('ui.navEvidence')}</span>
           </button>
+          {caseDefinition.id === 'vanished-tenant' && (
+            <button
+              className={
+                activeSection === 'room' ? styles.activeSection : undefined
+              }
+              type="button"
+              aria-pressed={activeSection === 'room'}
+              onClick={() => setActiveSection('room')}
+            >
+              <DoorOpen size={17} aria-hidden="true" />
+              <span>现场</span>
+            </button>
+          )}
           <button
             className={
               activeSection === 'archive' ? styles.activeSection : undefined
@@ -562,6 +582,26 @@ export function InvestigationWorkbench({
         />
       ) : null}
 
+      {activeSection === 'room' && (
+        <div
+          className={styles.archiveWorkspace}
+          ref={focusExperiment}
+          tabIndex={-1}
+        >
+          <Suspense fallback={<p>正在载入现场…</p>}>
+            <FieldRoom
+              inspect={(id) => {
+                endObservation()
+                setGuidedHotspotId(undefined)
+                setRecordedClueId(undefined)
+                setCurrentEvidence(id)
+                issueCommand('reset')
+                setActiveSection('evidence')
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
       <div className={styles.workspace} hidden={activeSection !== 'evidence'}>
         <section className={styles.viewer} aria-labelledby="evidence-title">
           <div className={styles.viewerHeader}>

@@ -795,6 +795,12 @@
   }
 }
 
+@media (max-width: 57rem) {
+  .sectionNav button {
+    padding-inline: 0.45rem;
+  }
+}
+
 @media (max-width: 49.99rem) {
   .discoveryNotice {
     flex-wrap: wrap;
@@ -851,7 +857,8 @@
   .sectionNav button {
     min-width: 0;
     flex: 1;
-    padding-inline: 0.5rem;
+    padding-inline: 0.15rem;
+    gap: 0.25rem;
   }
 
   .caseIdentity {
