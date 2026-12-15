@@ -20,7 +20,7 @@
 
 ## 界面预览
 
-目前桌子已接入独立的 Blender 静态模型；相机、钥匙暂时使用代理几何。以下图片均截自实际运行的网页。
+桌子使用 Blender 建模。相机和钥匙在浏览器中用 Three.js 构建，可以放大检查拨盘、计时弹簧、钥匙刻字和齿距。以下图片均截自实际运行的网页。
 
 ### 案件档案
 
@@ -94,9 +94,9 @@ pnpm build
 
 产品需求见 `docs/requirements/PRODUCT_REQUIREMENTS.md`，系统设计见 `docs/architecture/SYSTEM_ARCHITECTURE.md`。
 
-## 静态物证模型
+## 物证模型
 
-桌子已使用本地 Blender 模型；相机、钥匙暂时保留代理几何。线上游戏只读取静态资源，不依赖模型生成服务器。
+相机和钥匙的模型代码在 `src/features/models/`。两件小物证按每场景单位 100 毫米建模，桌子用米建模。所有材质与照明均在本地生成或随站点发布，无需连接模型生成服务器。
 
 - 可编辑源文件：`assets/evidence/desk.blend`
 - 网页资源：`public/cases/vanished-tenant/evidence/desk.glb`

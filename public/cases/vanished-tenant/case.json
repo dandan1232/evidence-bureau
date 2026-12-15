@@ -106,17 +106,16 @@
     },
     {
       "id": "damaged-camera",
-      "modelUrl": "/cases/vanished-tenant/evidence/camera.glb",
-      "posterUrl": "/cases/vanished-tenant/images/camera-poster.webp",
+      "representation": "procedural",
       "titleKey": "evidence.camera.title",
       "descriptionKey": "evidence.camera.description",
       "initialCamera": {
-        "position": [2.4, 1.4, 2.6],
-        "target": [0, 0.3, 0],
-        "fov": 38
+        "position": [1.32, 1.18, 2.32],
+        "target": [0, 0.43, 0.09],
+        "fov": 34
       },
       "cameraLimits": {
-        "minDistance": 0.8,
+        "minDistance": 0.32,
         "maxDistance": 5,
         "minPolarAngleDeg": 10,
         "maxPolarAngleDeg": 170
@@ -127,14 +126,15 @@
           "clueId": "camera-counter-gap",
           "shape": {
             "type": "sphere",
-            "center": [-0.58, 1.48, -0.02],
-            "radius": 0.22
+            "center": [-0.49, 0.917, 0],
+            "radius": 0.08
           },
           "requiredTool": "white-light",
           "surfaceNormal": [0, 1, 0],
+          "focusDistance": 0.58,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 700,
           "prerequisites": []
         },
@@ -143,14 +143,15 @@
           "clueId": "camera-shutter-dial-scrape",
           "shape": {
             "type": "sphere",
-            "center": [0.7, 1.47, 0],
-            "radius": 0.24
+            "center": [0.531, 0.9, 0.044],
+            "radius": 0.048
           },
           "requiredTool": "side-light",
           "surfaceNormal": [0, 1, 0],
+          "focusDistance": 0.52,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 800,
           "prerequisites": []
         },
@@ -159,14 +160,15 @@
           "clueId": "camera-erased-delay-mark",
           "shape": {
             "type": "sphere",
-            "center": [0.72, 1.57, 0.02],
-            "radius": 0.2
+            "center": [0.43, 0.184, 0.223],
+            "radius": 0.077
           },
           "requiredTool": "ultraviolet",
-          "surfaceNormal": [0, 1, 0],
+          "surfaceNormal": [0, 0, 1],
+          "focusDistance": 0.58,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 900,
           "prerequisites": []
         },
@@ -175,14 +177,15 @@
           "clueId": "camera-timer-spring-tension",
           "shape": {
             "type": "sphere",
-            "center": [0, 0.72, 0],
-            "radius": 0.42
+            "center": [0.425, 0.37, 0.117],
+            "radius": 0.095
           },
           "requiredTool": "wireframe",
           "surfaceNormal": [0, 0, 1],
+          "focusDistance": 0.69,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 900,
           "prerequisites": []
         }
@@ -191,17 +194,16 @@
     },
     {
       "id": "brass-key",
-      "modelUrl": "/cases/vanished-tenant/evidence/brass-key.glb",
-      "posterUrl": "/cases/vanished-tenant/images/brass-key-poster.webp",
+      "representation": "procedural",
       "titleKey": "evidence.key.title",
       "descriptionKey": "evidence.key.description",
       "initialCamera": {
-        "position": [1.8, 1.1, 2.1],
-        "target": [0, 0, 0],
+        "position": [0.16, 0.52, 1.32],
+        "target": [0, 0.145, 0],
         "fov": 34
       },
       "cameraLimits": {
-        "minDistance": 0.5,
+        "minDistance": 0.22,
         "maxDistance": 4,
         "minPolarAngleDeg": 5,
         "maxPolarAngleDeg": 175
@@ -212,14 +214,15 @@
           "clueId": "key-hidden-facility-number",
           "shape": {
             "type": "sphere",
-            "center": [0.1, 0.19, 0.13],
-            "radius": 0.28
+            "center": [0.075, 0.145, -0.02],
+            "radius": 0.075
           },
           "requiredTool": "white-light",
-          "surfaceNormal": [0, 0, 1],
+          "surfaceNormal": [0, 0, -1],
+          "focusDistance": 0.43,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 700,
           "prerequisites": []
         },
@@ -228,14 +231,15 @@
           "clueId": "key-side-edge-wear",
           "shape": {
             "type": "sphere",
-            "center": [0.55, -0.19, 0],
-            "radius": 0.32
+            "center": [0.256, 0.099, 0.019],
+            "radius": 0.036
           },
           "requiredTool": "side-light",
-          "surfaceNormal": [0, -1, 0],
+          "surfaceNormal": [0, -0.6, 0.8],
+          "focusDistance": 0.34,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 800,
           "prerequisites": []
         },
@@ -244,14 +248,15 @@
           "clueId": "key-mineral-residue",
           "shape": {
             "type": "sphere",
-            "center": [-0.15, 0.18, 0.13],
-            "radius": 0.35
+            "center": [0.096, 0.17, 0.014],
+            "radius": 0.055
           },
           "requiredTool": "ultraviolet",
           "surfaceNormal": [0, 0, 1],
+          "focusDistance": 0.4,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 900,
           "prerequisites": []
         },
@@ -260,14 +265,15 @@
           "clueId": "key-lock-profile-mismatch",
           "shape": {
             "type": "sphere",
-            "center": [1.02, -0.24, 0],
-            "radius": 0.42
+            "center": [0.288, 0.13, 0.02],
+            "radius": 0.065
           },
           "requiredTool": "measurement",
           "surfaceNormal": [0, 0, 1],
+          "focusDistance": 0.4,
           "maxViewAngleDeg": 180,
-          "minCameraDistance": 2.4,
-          "maxCameraDistance": 9,
+          "minCameraDistance": 0.1,
+          "maxCameraDistance": 6,
           "dwellMs": 900,
           "prerequisites": []
         }

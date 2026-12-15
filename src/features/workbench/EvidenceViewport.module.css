@@ -35,6 +35,32 @@
   background: #303026;
 }
 
+.guidedMarker[data-detail] {
+  transform: translate(-50%, 3.75rem);
+}
+
+.guidedMarker[data-detail]::before {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  height: 3.4rem;
+  width: 1px;
+  background: linear-gradient(transparent, currentColor);
+  content: '';
+}
+
+.specimenSize {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  max-width: calc(100% - 5rem);
+  padding: 0.35rem 0.6rem;
+  background: #101214e6;
+  color: var(--color-warning);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
 .assetStatus {
   position: absolute;
   inset: 0;

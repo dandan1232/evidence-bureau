@@ -77,6 +77,7 @@ export const HotspotDefinitionSchema = z
     maxViewAngleDeg: z.number().min(0).max(180).optional(),
     minCameraDistance: z.number().nonnegative().optional(),
     maxCameraDistance: z.number().positive().optional(),
+    focusDistance: z.number().positive().optional(),
     dwellMs: z.number().int().min(100).max(30_000),
     requiresSurfaceHit: z.boolean().optional(),
     measurement: z
@@ -100,11 +101,8 @@ export const HotspotDefinitionSchema = z
     },
   )
 
-export const EvidenceDefinitionSchema = z.object({
+const EvidenceBase = z.object({
   id: idSchema,
-  modelUrl: z.string().startsWith('/cases/'),
-  representation: z.enum(['proxy', 'glb']).optional(),
-  posterUrl: z.string().startsWith('/cases/'),
   titleKey: localizationKeySchema,
   descriptionKey: localizationKeySchema,
   initialCamera: CameraBookmarkSchema,
@@ -117,6 +115,19 @@ export const EvidenceDefinitionSchema = z.object({
     })
     .optional(),
 })
+
+export const EvidenceDefinitionSchema = z.union([
+  EvidenceBase.extend({
+    representation: z.enum(['proxy', 'glb']).optional(),
+    modelUrl: z.string().startsWith('/cases/'),
+    posterUrl: z.string().startsWith('/cases/'),
+  }),
+  EvidenceBase.extend({
+    representation: z.literal('procedural'),
+    id: z.enum(['damaged-camera', 'brass-key']),
+    posterUrl: z.never().optional(),
+  }),
+])
 
 export const ClueDefinitionSchema = z.object({
   id: idSchema,

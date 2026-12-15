@@ -193,6 +193,31 @@ test('数字快捷键可切换调查工具', async ({ page }) => {
   )
 })
 
+test('三维旧相机和钥匙可切换观察，测量显示实际钥匙齿距', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(investigationUrl)
+  for (const name of ['损坏的旧相机', '黄铜钥匙']) {
+    await page.getByRole('button', { name: new RegExp(name) }).click()
+    await expect(page.getByTestId('evidence-viewport')).toHaveAttribute(
+      'data-model-status',
+      'ready',
+    )
+    await expect(page.getByText('三维物证', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '定位并检查' }).click()
+    await page.getByRole('button', { name: '记录线索', exact: true }).click()
+    await page.getByRole('button', { name: '继续下一步' }).click()
+    if (name === '黄铜钥匙') {
+      await expect(page.getByText('6.4 mm', { exact: true })).toBeVisible()
+      await expect(page.getByText(/房门锁齿距 4.1 mm/)).toBeVisible()
+      await page.getByRole('button', { name: '测量并记录线索' }).click()
+    } else {
+      await page.getByRole('button', { name: '记录线索', exact: true }).click()
+    }
+  }
+  expect(errors).toEqual([])
+})
+
 test('证词与案件文档可在材料区交叉查阅', async ({ page }) => {
   await page.goto('/#/cases/vanished-tenant/investigation')
   await page.getByRole('button', { name: '材料' }).click()

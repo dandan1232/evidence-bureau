@@ -240,7 +240,7 @@ export function InvestigationWorkbench({
       hotspotEvaluation.reason === 'insufficient-dwell')
   const autoObserving =
     !guided &&
-    usesStaticModel &&
+    activeSection === 'evidence' &&
     Boolean(
       activeHotspot &&
       (cameraObservation.targetedHotspotId === activeHotspot.id ||
@@ -391,6 +391,13 @@ export function InvestigationWorkbench({
 
   const beginObservation = () => {
     if (guided || !hotspotAligned) return
+    if (activeHotspot && currentEvidence?.representation === 'procedural') {
+      setCommand((previous) => ({
+        sequence: previous.sequence + 1,
+        type: 'focus-clue',
+        hotspot: activeHotspot,
+      }))
+    }
     observationStartedAt.current = performance.now()
     setDwellMs(0)
     setIsObserving(true)
@@ -562,7 +569,12 @@ export function InvestigationWorkbench({
               <h1 id="evidence-title">{text(currentEvidence.titleKey)}</h1>
             </div>
             <span className={styles.proxyBadge}>
-              {text(usesStaticModel ? 'ui.staticGeometry' : 'ui.proxyGeometry')}
+              {text(
+                usesStaticModel ||
+                  currentEvidence.representation === 'procedural'
+                  ? 'ui.staticGeometry'
+                  : 'ui.proxyGeometry',
+              )}
             </span>
           </div>
 
@@ -690,7 +702,8 @@ export function InvestigationWorkbench({
                       <strong>{text(evidence.titleKey)}</strong>
                       <small>
                         {text(
-                          evidence.representation === 'glb'
+                          evidence.representation === 'glb' ||
+                            evidence.representation === 'procedural'
                             ? 'ui.staticReadyForScan'
                             : 'ui.readyForScan',
                         )}

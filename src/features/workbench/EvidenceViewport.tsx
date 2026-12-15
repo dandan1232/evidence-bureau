@@ -6,7 +6,7 @@ import {
   OrbitControls,
   useGLTF,
 } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
+import { applyProps, Canvas, useThree } from '@react-three/fiber'
 import {
   Suspense,
   useCallback,
@@ -16,13 +16,17 @@ import {
   useState,
   type ComponentRef,
 } from 'react'
-import { Box3, Raycaster, Vector2, Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
 
 import type {
   EvidenceDefinition,
   HotspotDefinition,
   ToolId,
 } from '../../cases/schema'
+import { CameraModel } from '../models/CameraModel'
+import { KeyModel } from '../models/KeyModel'
+import { KEY_PITCH_POINTS } from '../models/key-geometry'
+import { StudioReflections } from '../models/StudioReflections'
 import { ModelBoundary, StaticEvidenceModel } from './StaticEvidenceModel'
 import { getMeasuredAxis, isPointInHotspot } from './surface-inspection'
 import styles from './EvidenceViewport.module.css'
@@ -76,6 +80,7 @@ export function EvidenceViewport({
   const [webGLAvailable] = useState(supportsWebGL)
   const evidenceId = evidence.id
   const isStatic = evidence.representation === 'glb'
+  const isDetailed = evidence.representation === 'procedural'
   const [assetStatus, setAssetStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   )
@@ -170,14 +175,17 @@ export function EvidenceViewport({
     <div
       className={styles.viewport}
       data-testid="evidence-viewport"
-      data-model-status={isStatic ? assetStatus : 'proxy'}
+      data-model-status={
+        isStatic ? assetStatus : isDetailed ? 'ready' : 'proxy'
+      }
     >
       <Canvas
         camera={
-          isStatic
+          isStatic || isDetailed
             ? {
                 position: evidence.initialCamera.position,
                 fov: evidence.initialCamera.fov,
+                near: isDetailed ? 0.008 : 0.1,
               }
             : { position: [4.8, 3.2, 5.2], fov: 38 }
         }
@@ -186,7 +194,8 @@ export function EvidenceViewport({
       >
         <color attach="background" args={['#0b0d0e']} />
         <fog attach="fog" args={['#0b0d0e', 8, 15]} />
-        <SceneLighting tool={selectedTool} compact={isStatic} />
+        <SceneLighting tool={selectedTool} compact={isStatic || isDetailed} />
+        {isDetailed && selectedTool !== 'ultraviolet' && <StudioReflections />}
         {isStatic ? (
           <ModelBoundary
             key={loadAttempt}
@@ -204,6 +213,29 @@ export function EvidenceViewport({
               />
             </Suspense>
           </ModelBoundary>
+        ) : isDetailed ? (
+          <group
+            onPointerMove={(event) => {
+              if (!hotspot || event.buttons) return
+              const points =
+                selectedTool === 'wireframe' ? event.intersections : [event]
+              setTargetedHotspotId(
+                points.some(({ point }) => isPointInHotspot(point, hotspot))
+                  ? hotspot.id
+                  : undefined,
+              )
+            }}
+            onPointerLeave={() => setTargetedHotspotId(undefined)}
+          >
+            {evidence.id === 'damaged-camera' ? (
+              <CameraModel tool={selectedTool} />
+            ) : (
+              <KeyModel tool={selectedTool} />
+            )}
+            {evidence.id === 'brass-key' && selectedTool === 'measurement' && (
+              <KeyPitch />
+            )}
+          </group>
         ) : (
           <EvidenceModel
             evidenceId={evidenceId}
@@ -211,7 +243,7 @@ export function EvidenceViewport({
             authoringHotspot={authoringHotspot}
           />
         )}
-        {isStatic && authoringHotspot ? (
+        {(isStatic || isDetailed) && authoringHotspot ? (
           <mesh position={authoringHotspot.center} renderOrder={10}>
             <sphereGeometry args={[authoringHotspot.radius, 20, 12]} />
             <meshBasicMaterial
@@ -266,7 +298,7 @@ export function EvidenceViewport({
         <ContactShadows
           position={[0, -0.03, 0]}
           opacity={0.38}
-          scale={isStatic ? 3.5 : 8}
+          scale={isStatic || isDetailed ? 3.5 : 8}
           blur={2.6}
           far={4.5}
         />
@@ -274,12 +306,12 @@ export function EvidenceViewport({
           position={[0, -0.04, 0]}
           args={[12, 12]}
           cellColor="#32383b"
-          cellSize={isStatic ? 0.1 : 0.25}
+          cellSize={isStatic || isDetailed ? 0.1 : 0.25}
           cellThickness={0.45}
           fadeDistance={9}
           fadeStrength={1.6}
           sectionColor="#53616a"
-          sectionSize={isStatic ? 0.5 : 1}
+          sectionSize={isStatic || isDetailed ? 0.5 : 1}
           sectionThickness={0.8}
         />
         <CameraController
@@ -300,6 +332,7 @@ export function EvidenceViewport({
       (!isStatic || assetStatus === 'ready') ? (
         <button
           className={styles.guidedMarker}
+          data-detail={isDetailed || undefined}
           type="button"
           style={{ left: `${markerPosition.x}%`, top: `${markerPosition.y}%` }}
           onClick={recordGuidedInspection}
@@ -362,6 +395,12 @@ export function EvidenceViewport({
               </dd>
             </div>
           </dl>
+        </div>
+      ) : selectedTool === 'measurement' && isDetailed ? (
+        <div className={styles.specimenSize}>
+          {evidenceId === 'brass-key'
+            ? '钥匙 84 × 29 mm · 房门锁齿距 4.1 mm'
+            : '机身 138 × 92 mm'}
         </div>
       ) : selectedTool === 'measurement' && !isStatic ? (
         <div className={styles.measurementOverlay} aria-live="polite">
@@ -451,13 +490,8 @@ function EvidenceModel({
   tool: ToolId
   authoringHotspot?: EvidenceViewportProps['authoringHotspot']
 }) {
-  if (evidenceId === 'damaged-camera') {
-    return <CameraEvidence tool={tool} />
-  }
-
-  if (evidenceId === 'brass-key') {
-    return <BrassKeyEvidence tool={tool} />
-  }
+  if (evidenceId === 'damaged-camera') return <CameraModel tool={tool} />
+  if (evidenceId === 'brass-key') return <KeyModel tool={tool} />
 
   return <DeskEvidence tool={tool} authoringHotspot={authoringHotspot} />
 }
@@ -540,130 +574,28 @@ function DeskEvidence({
   )
 }
 
-function CameraEvidence({ tool }: { tool: ToolId }) {
-  const wireframe = tool === 'wireframe'
-  const ultraviolet = tool === 'ultraviolet'
-  const bodyColor = ultraviolet ? '#455753' : '#777a78'
-  const metalColor = ultraviolet ? '#65746e' : '#a5a7a3'
-
+function KeyPitch() {
+  const [a, b] = KEY_PITCH_POINTS
+  const pitch = (b[0] - a[0]) * 100
+  const y = 0.046
   return (
-    <group position={[0, 0.12, 0]} rotation={[0.04, -0.3, 0]}>
-      <mesh castShadow receiveShadow position={[0, 0.72, 0]}>
-        <boxGeometry args={[2.45, 1.35, 0.82]} />
-        <meshStandardMaterial
-          color={bodyColor}
-          metalness={0.38}
-          roughness={tool === 'side-light' ? 0.82 : 0.58}
-          wireframe={wireframe}
-        />
-      </mesh>
-
-      <mesh
-        castShadow
-        position={[0, 0.72, 0.64]}
-        rotation={[Math.PI / 2, 0, 0]}
+    <>
+      <Line
+        points={[a, [a[0], y, a[2]], [b[0], y, b[2]], b]}
+        color="#f0bb75"
+        lineWidth={1.5}
+        depthTest={false}
+        renderOrder={10}
+      />
+      <Html
+        position={[(a[0] + b[0]) / 2, y, b[2]]}
+        center
+        style={{ pointerEvents: 'none' }}
+        zIndexRange={[1, 0]}
       >
-        <cylinderGeometry args={[0.63, 0.72, 0.58, 32]} />
-        <meshStandardMaterial
-          color={metalColor}
-          metalness={0.72}
-          roughness={0.38}
-          wireframe={wireframe}
-        />
-      </mesh>
-      <mesh position={[0, 0.72, 0.95]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.45, 0.5, 0.08, 32]} />
-        <meshStandardMaterial
-          color={ultraviolet ? '#8bc4ad' : '#242a2b'}
-          emissive={ultraviolet ? '#4f9e7d' : '#000000'}
-          emissiveIntensity={ultraviolet ? 1.1 : 0}
-          metalness={0.3}
-          roughness={0.2}
-          wireframe={wireframe}
-        />
-      </mesh>
-
-      <mesh castShadow position={[-0.62, 1.53, -0.02]}>
-        <boxGeometry args={[0.64, 0.34, 0.52]} />
-        <meshStandardMaterial
-          color={metalColor}
-          metalness={0.5}
-          roughness={0.46}
-          wireframe={wireframe}
-        />
-      </mesh>
-      <mesh castShadow position={[0.7, 1.47, 0]}>
-        <cylinderGeometry args={[0.3, 0.3, 0.16, 24]} />
-        <meshStandardMaterial
-          color={metalColor}
-          metalness={0.65}
-          roughness={0.42}
-          wireframe={wireframe}
-        />
-      </mesh>
-
-      <mesh position={[0.72, 1.57, 0.02]} rotation={[0, 0.3, 0]}>
-        <boxGeometry args={[0.42, 0.025, 0.16]} />
-        <meshStandardMaterial
-          color={ultraviolet ? '#c9eadb' : '#4f5352'}
-          emissive={ultraviolet ? '#75b99a' : '#000000'}
-          emissiveIntensity={ultraviolet ? 1.5 : 0}
-          roughness={0.95}
-          wireframe={wireframe}
-        />
-      </mesh>
-    </group>
-  )
-}
-
-function BrassKeyEvidence({ tool }: { tool: ToolId }) {
-  const wireframe = tool === 'wireframe'
-  const ultraviolet = tool === 'ultraviolet'
-  const brass = ultraviolet ? '#78866b' : '#a9853f'
-  const wornBrass = ultraviolet ? '#9ba88d' : '#c5a867'
-  const material = {
-    color: brass,
-    metalness: 0.82,
-    roughness: tool === 'side-light' ? 0.56 : 0.38,
-    wireframe,
-  }
-
-  return (
-    <group
-      position={[-0.15, 0.62, 0]}
-      rotation={[Math.PI / 2.35, -0.28, -0.12]}
-      scale={1.18}
-    >
-      <mesh castShadow position={[-1.2, 0, 0]}>
-        <torusGeometry args={[0.62, 0.2, 18, 42]} />
-        <meshStandardMaterial {...material} />
-      </mesh>
-
-      <mesh castShadow position={[0.25, 0, 0]}>
-        <boxGeometry args={[2.35, 0.34, 0.22]} />
-        <meshStandardMaterial {...material} />
-      </mesh>
-
-      <mesh castShadow position={[1.25, -0.28, 0]}>
-        <boxGeometry args={[0.35, 0.65, 0.22]} />
-        <meshStandardMaterial {...material} color={wornBrass} />
-      </mesh>
-      <mesh castShadow position={[0.72, -0.22, 0]}>
-        <boxGeometry args={[0.3, 0.5, 0.22]} />
-        <meshStandardMaterial {...material} color={wornBrass} />
-      </mesh>
-
-      <mesh position={[0.1, 0.19, 0.13]}>
-        <boxGeometry args={[1.15, 0.035, 0.035]} />
-        <meshStandardMaterial
-          color={ultraviolet ? '#c9eadb' : '#6d562e'}
-          emissive={ultraviolet ? '#72a88d' : '#000000'}
-          emissiveIntensity={ultraviolet ? 1.15 : 0}
-          roughness={1}
-          wireframe={wireframe}
-        />
-      </mesh>
-    </group>
+        <span className={styles.distanceLabel}>{pitch.toFixed(1)} mm</span>
+      </Html>
+    </>
   )
 }
 
@@ -688,17 +620,36 @@ function CameraController({
   onObservationChange: (observation: CameraObservation) => void
   onMarkerPositionChange: (position: MarkerPosition) => void
 }) {
-  const { camera, scene } = useThree()
+  const { camera, scene, size } = useThree()
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const isStatic = evidence.representation === 'glb'
+  const isDetailed = evidence.representation === 'procedural'
+  const configured = isStatic || isDetailed
+  useEffect(() => {
+    if (
+      !isDetailed ||
+      !(camera instanceof PerspectiveCamera) ||
+      !size.width ||
+      !size.height
+    )
+      return
+    const halfAngle = (evidence.initialCamera.fov * Math.PI) / 360
+    const scale = Math.max(1, (1.28 * size.height) / size.width)
+    applyProps(camera, {
+      fov: (360 * Math.atan(Math.tan(halfAngle) * scale)) / Math.PI,
+    })
+    camera.updateProjectionMatrix()
+  }, [camera, evidence, isDetailed, size])
   const target = useMemo(
     () =>
       new Vector3(
-        ...(isStatic ? evidence.initialCamera.target : ([0, 0.7, 0] as const)),
+        ...(configured
+          ? evidence.initialCamera.target
+          : ([0, 0.7, 0] as const)),
       ),
-    [evidence, isStatic],
+    [evidence, configured],
   )
-  const limits = isStatic
+  const limits = configured
     ? evidence.cameraLimits
     : {
         minDistance: 2.4,
@@ -770,14 +721,23 @@ function CameraController({
       const normal = new Vector3(
         ...(command.hotspot.surfaceNormal ?? [0, 0, 1]),
       )
-      normal.add(new Vector3(0.18, 0.18, 0.12)).normalize()
+      normal
+        .add(
+          isDetailed
+            ? new Vector3(0, 0.12, 0.32)
+            : new Vector3(0.18, 0.18, 0.12),
+        )
+        .normalize()
       camera.position
         .copy(target)
-        .addScaledVector(normal, isStatic ? 1.65 : 3.8)
+        .addScaledVector(
+          normal,
+          command.hotspot.focusDistance ?? (isStatic ? 1.65 : 3.8),
+        )
     } else if (command.type === 'reset') {
-      target.fromArray(isStatic ? evidence.initialCamera.target : [0, 0.7, 0])
+      target.fromArray(configured ? evidence.initialCamera.target : [0, 0.7, 0])
       camera.position.fromArray(
-        isStatic ? evidence.initialCamera.position : [4.8, 3.2, 5.2],
+        configured ? evidence.initialCamera.position : [4.8, 3.2, 5.2],
       )
     } else if (command.type === 'zoom-in') {
       camera.position.sub(target).multiplyScalar(0.82).add(target)
@@ -804,8 +764,10 @@ function CameraController({
   }, [
     camera,
     command,
+    configured,
     evidence,
     hotspot,
+    isDetailed,
     isStatic,
     limits.minDistance,
     limits.maxDistance,
