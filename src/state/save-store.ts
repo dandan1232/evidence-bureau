@@ -64,6 +64,7 @@ export type LoadProgressResult =
       revision: string
     }
   | { status: 'recovered'; backupKey: string; revision: string | null }
+  | { status: 'incompatible'; savedVersion: string; revision: string }
   | { status: 'error' }
 
 export type SaveProgressResult =
@@ -124,6 +125,28 @@ export function loadCaseProgress(
   caseContentVersion: string,
   now = new Date(),
 ): LoadProgressResult {
+  const result = inspectCaseProgress(storage, caseId, caseContentVersion)
+  if (result.status !== 'invalid') return result
+  if (!storage) return { status: 'error' }
+  return quarantineInvalidSave(
+    storage,
+    caseSaveKey(caseId),
+    result.revision,
+    now,
+  )
+}
+
+// 入口页和版本提示只读检查，进入调查时才隔离真正无法解析的存档。
+export function inspectCaseProgress(
+  storage: Storage | undefined,
+  caseId: string,
+  caseContentVersion: string,
+):
+  | Exclude<LoadProgressResult, { status: 'recovered' }>
+  | {
+      status: 'invalid'
+      revision: string
+    } {
   if (!storage) return { status: 'error' }
 
   const key = caseSaveKey(caseId)
@@ -137,11 +160,13 @@ export function loadCaseProgress(
 
   try {
     const envelope = SaveEnvelopeSchema.parse(JSON.parse(raw))
-    if (
-      envelope.caseId !== caseId ||
-      envelope.caseContentVersion !== caseContentVersion
-    ) {
-      return quarantineInvalidSave(storage, key, raw, now)
+    if (envelope.caseId !== caseId) return { status: 'invalid', revision: raw }
+    if (envelope.caseContentVersion !== caseContentVersion) {
+      return {
+        status: 'incompatible',
+        savedVersion: envelope.caseContentVersion,
+        revision: raw,
+      }
     }
     return {
       status: 'restored',
@@ -150,7 +175,7 @@ export function loadCaseProgress(
       revision: raw,
     }
   } catch {
-    return quarantineInvalidSave(storage, key, raw, now)
+    return { status: 'invalid', revision: raw }
   }
 }
 
@@ -159,20 +184,10 @@ export function hasRestorableProgress(
   caseId: string,
   caseContentVersion: string,
 ) {
-  if (!storage) return false
-
-  try {
-    const raw = storage.getItem(caseSaveKey(caseId))
-    if (raw === null) return false
-
-    const envelope = SaveEnvelopeSchema.parse(JSON.parse(raw))
-    return (
-      envelope.caseId === caseId &&
-      envelope.caseContentVersion === caseContentVersion
-    )
-  } catch {
-    return false
-  }
+  return (
+    inspectCaseProgress(storage, caseId, caseContentVersion).status ===
+    'restored'
+  )
 }
 
 function quarantineInvalidSave(

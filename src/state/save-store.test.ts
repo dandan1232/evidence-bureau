@@ -96,13 +96,43 @@ describe('case save store', () => {
     )
   })
 
-  it('内容版本不匹配时不恢复旧进度', () => {
+  it('版本不兼容但内容完整时保留原始存档，不隔离为坏档', () => {
     const storage = createMemoryStorage()
     saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress)
-
-    expect(loadCaseProgress(storage, 'vanished-tenant', '0.2.0')).toMatchObject(
-      { status: 'recovered' },
+    const key = caseSaveKey('vanished-tenant')
+    const raw = storage.getItem(key)
+    expect(loadCaseProgress(storage, 'vanished-tenant', '0.2.0')).toEqual({
+      status: 'incompatible',
+      savedVersion: '0.1.0',
+      revision: raw,
+    })
+    expect(storage.getItem(key)).toBe(raw)
+    expect(storage.length).toBe(1)
+    expect(hasRestorableProgress(storage, 'vanished-tenant', '0.2.0')).toBe(
+      false,
     )
+    expect(hasRestorableProgress(storage, 'vanished-tenant', '0.1.0')).toBe(
+      true,
+    )
+  })
+
+  it('内容已损坏时，即使存档版本不同也不误报为仅版本不兼容', () => {
+    const storage = createMemoryStorage()
+    const key = caseSaveKey('vanished-tenant')
+    saveCaseProgress(storage, 'vanished-tenant', '0.1.0', progress)
+    const broken = JSON.stringify({
+      ...JSON.parse(storage.getItem(key)!),
+      payload: null,
+    })
+    storage.setItem(key, broken)
+    expect(
+      loadCaseProgress(storage, 'vanished-tenant', '0.2.0', new Date(42)),
+    ).toEqual({
+      status: 'recovered',
+      backupKey: `${key}:corrupt:42`,
+      revision: null,
+    })
+    expect(storage.getItem(`${key}:corrupt:42`)).toBe(broken)
   })
 
   it('写入失败时返回错误而不是抛出', () => {

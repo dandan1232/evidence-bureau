@@ -1,8 +1,18 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
 
+import type { CaseBundle } from '../cases/loader'
 import { CaseBriefingPage } from '../features/briefing/CaseBriefingPage'
 import { CaseDebrief } from '../features/debrief/CaseDebrief'
+import { getCaseStorage, inspectCaseProgress } from '../state/save-store'
+import { startNewInvestigation } from '../state/use-game-persistence'
 import styles from './App.module.css'
 import { useCaseBundle } from './use-case-bundle'
 
@@ -51,7 +61,11 @@ function DebriefRoute() {
     )
   }
 
-  return <CaseDebrief bundle={state.bundle} />
+  return (
+    <SaveVersionGate key={caseId} bundle={state.bundle}>
+      <CaseDebrief bundle={state.bundle} />
+    </SaveVersionGate>
+  )
 }
 
 function CaseBriefingRoute() {
@@ -103,8 +117,92 @@ function InvestigationRoute() {
         <StatusPage title="正在准备扫描场景" detail="加载 3D 调查引擎…" />
       }
     >
-      <InvestigationWorkbench bundle={state.bundle} />
+      <SaveVersionGate key={caseId} bundle={state.bundle}>
+        <InvestigationWorkbench bundle={state.bundle} />
+      </SaveVersionGate>
     </Suspense>
+  )
+}
+
+function SaveVersionGate({
+  bundle,
+  children,
+}: {
+  bundle: CaseBundle
+  children: ReactNode
+}) {
+  const { id, contentVersion } = bundle.caseDefinition
+  const navigate = useNavigate()
+  const [mismatch, setMismatch] = useState(() => {
+    const save = inspectCaseProgress(getCaseStorage(), id, contentVersion)
+    return save.status === 'incompatible' ? save : null
+  })
+  const [error, setError] = useState('')
+  if (!mismatch) return children
+  const { savedVersion, revision } = mismatch
+
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([revision], { type: 'application/json' }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${id}-${savedVersion}.json`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  function restart() {
+    if (
+      !window.confirm(
+        '开始新调查会覆盖本机原存档。请先下载需要保留的进度。确定继续吗？',
+      )
+    )
+      return
+    const result = startNewInvestigation(id, contentVersion, revision)
+    if (!result.ok) {
+      setError(
+        'conflict' in result
+          ? '其他页面已更改存档，请刷新后重新检查。'
+          : '无法写入新存档，原进度已保留。',
+      )
+      return
+    }
+    setMismatch(null)
+    void navigate(`/cases/${id}/investigation`, { replace: true })
+  }
+
+  return (
+    <main className={styles.statusPage}>
+      <section className={styles.statusPanel}>
+        <p className={styles.eyebrow}>物证档案局</p>
+        <h1>存档与当前案件版本不同</h1>
+        <p>
+          本机存档对应版本 {savedVersion}，当前案件为 {contentVersion}
+          。暂时无法直接继续调查。原存档仍在本机，可以下载 JSON 原件留存。
+        </p>
+        <div className={styles.saveActions}>
+          <button
+            className={styles.retryButton}
+            type="button"
+            onClick={download}
+          >
+            下载原存档
+          </button>
+          <Link className={styles.backLink} to={`/cases/${id}`}>
+            保留原档并返回
+          </Link>
+          <button
+            className={styles.retryButton}
+            type="button"
+            onClick={restart}
+          >
+            开始新调查
+          </button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </section>
+    </main>
   )
 }
 

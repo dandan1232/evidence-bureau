@@ -20,6 +20,23 @@ type PersistenceSession = {
 
 const persistenceSession = createStore<PersistenceSession | null>(() => null)
 
+export function startNewInvestigation(
+  caseId: string,
+  caseContentVersion: string,
+  previousRevision: string,
+) {
+  const result = saveCaseProgress(
+    getCaseStorage(),
+    caseId,
+    caseContentVersion,
+    { ...useGameStore.getInitialState(), startedAt: new Date().toISOString() },
+    undefined,
+    previousRevision,
+  )
+  if (result.ok) persistenceSession.setState(null, true)
+  return result
+}
+
 export function useGamePersistence(caseId: string, caseContentVersion: string) {
   const status = useStore(persistenceSession, (session) =>
     session?.caseId === caseId &&
@@ -49,8 +66,13 @@ export function useGamePersistence(caseId: string, caseContentVersion: string) {
         {
           caseId,
           caseContentVersion,
-          status: initial.status,
-          revision: 'revision' in initial ? initial.revision : undefined,
+          // 入口检查后，其他标签仍可能换入不同版本的进度，禁止自动覆盖。
+          status:
+            initial.status === 'incompatible' ? 'conflict' : initial.status,
+          revision:
+            initial.status !== 'incompatible' && 'revision' in initial
+              ? initial.revision
+              : undefined,
         },
         true,
       )
@@ -68,7 +90,11 @@ export function useGamePersistence(caseId: string, caseContentVersion: string) {
       let revision = current.revision
       if (revision === undefined) {
         const existing = loadCaseProgress(storage, caseId, caseContentVersion)
-        if (existing.status === 'error' || existing.status === 'restored') {
+        if (
+          existing.status === 'error' ||
+          existing.status === 'restored' ||
+          existing.status === 'incompatible'
+        ) {
           persistenceSession.setState(
             {
               ...current,
